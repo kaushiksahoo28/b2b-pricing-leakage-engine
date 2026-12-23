@@ -1,0 +1,129 @@
+<!-- README.md is generated from docs/README.template.md by src/export_bi.py. Edit the template, not README.md. -->
+
+# B2B Pricing Leakage & Margin Recovery Engine
+
+Finds where a B2B distributor loses margin outside its own pricing rules, and estimates how much is worth winning back. It runs from messy invoice exports through a MySQL star schema to a recovery model, BI-ready tables and an executive memo.
+
+> **The data is synthetic.** Leakage rates are generator settings, not market evidence. What this project shows is the method: the pipeline has to find leakage that was hidden in the data, and is scored against an answer key it never sees.
+
+**Built with:** Python (pandas, statsmodels, matplotlib), MySQL 8, pytest. Exports are ready for Power BI or Tableau.
+
+## Findings
+
+Across 55,173 invoice lines, 150 accounts and 24 months (January 2024 to December 2025):
+
+- **$4.94M leaked**, equal to 2.1% of contract revenue.
+- **$3.01M is worth recovering** once lost volume and lost customers are counted. The range is $2.09M to $3.24M.
+- **4 of 16 sales reps** account for 56.4% of unauthorized discounts.
+
+| Source of leakage | Amount | Share | Accounts affected |
+|---|---:|---:|---:|
+| Unauthorized discounts | $2.40M | 48.5% | 150 |
+| Unbilled freight | $1.05M | 21.3% | 104 |
+| Off-tier price drift | $964K | 19.5% | 15 |
+| Excess rebates | $526K | 10.6% | 150 |
+
+![Waterfall from contract margin to pocket margin, with the four leakage steps highlighted](outputs/charts/waterfall.png)
+
+## Recommendations
+
+1. **Block unapproved discounts above each rep's limit**, starting with the few reps behind most of them. At stake: $2.40M.
+2. **Bill the freight customers agreed to pay.** At stake: $1.05M.
+3. **Return drifted accounts to contract price**, in steps of no more than 2.0%. At stake: $964K.
+4. **Check rebates against the contract before paying them.** At stake: $526K.
+
+These amounts are leakage before any customer reaction. The chart shows what is left after it.
+
+![Net margin gained as more leakage is recovered, with the pessimistic to optimistic range](outputs/charts/recovery_scenarios.png)
+
+**Read more:** [executive memo](outputs/EXECUTIVE_MEMO.md) · [KPI, DAX and Tableau specification](docs/KPI_SPEC.md) · [leakage by rep](outputs/charts/leakage_by_rep.png) · [design plan](PLAN.md)
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Generate messy CSVs] --> B[(MySQL staging)]
+    B --> C[(Star schema)]
+    C --> D[SQL views:<br/>all leakage logic]
+    D --> E[Elasticity, churn<br/>and recovery model]
+    D --> F[BI tables, charts,<br/>KPI spec, memo, README]
+    E --> F
+    A -.-> G[Answer key]
+    G -.-> H[Reconciliation]
+    D -.-> H
+```
+
+- **Leakage is defined once.** Only `vw_line_economics` calculates it; every other view adds it up, so totals cannot disagree. Each lost dollar belongs to one leakage type.
+- **Detection is scored.** The answer key never enters MySQL. Tests require the views to flag every leaking line the data can reveal, and no others.
+- **Bad data stops the load.** Failed checks roll back, and the last good load stays in place.
+- **Recovery is not assumed to be free.** Price elasticity comes from a fixed-effects regression. Churn comes from a logistic model with a bootstrap range.
+- **No metric is typed by hand.** This README, the KPI spec and the memo are filled from `outputs/summary/`. If a language model drafts the memo, any draft containing a typed number is rejected.
+
+| Folder | Contents |
+|---|---|
+| [`src/`](src/) | Pipeline scripts |
+| [`sql/`](sql/) | Schema, cleaning, data quality checks and views |
+| [`tests/`](tests/) | pytest suite |
+| [`docs/`](docs/) | KPI specification and document templates |
+| [`outputs/`](outputs/) | Charts, summaries and memo |
+| `data/` | Generated files, not in git |
+
+## How to run
+
+You need **Python 3.11+** and a running **MySQL 8.0.16+** server, with a user that can create databases.
+
+**1. Install** (from the repo root)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS or Linux
+pip install -r requirements.txt
+```
+
+**2. Add your MySQL login.** Copy `.env.example` to `.env` and fill in `MYSQL_USER` and `MYSQL_PASSWORD`. The `pricing_leakage` database is created for you. Its tables are replaced on every load.
+
+**3. Run the pipeline, in this order**
+
+```bash
+python src/generate_data.py             # messy CSVs and the answer key
+python src/load_mysql.py                # clean, check and load; build the views
+python src/reconcile.py                 # compare the views with the answer key
+python src/export_bi.py                 # BI tables, charts, KPI spec and this README
+python src/generate_memo.py --dry-run   # executive memo from the template, no API key needed
+```
+
+The seed is fixed, so a rerun gives the same figures. To see the models on their own, run `python src/elasticity_model.py` or `python src/simulator.py`.
+
+**4. Run the tests**
+
+```bash
+pytest -v
+```
+
+Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached.
+
+**Optional: a memo drafted by a language model.** Set `ANTHROPIC_API_KEY` in `.env` and leave out `--dry-run`. This calls a paid API and sends only the JSON summaries, never invoice rows.
+
+## Data quality
+
+| Check | Result |
+|---|---:|
+| Raw rows received | 56,299 |
+| Duplicate rows removed | 1,126 |
+| Invoice lines loaded | 55,173 |
+| Dates converted from other formats | 17,240 |
+| Missing discounts recalculated from the net amount | 1,691 |
+| Missing freight charges, kept as unknown | 1,725 |
+| Return rows, kept as credits | 1,103 |
+| Blocking checks passed | 13 of 13 |
+
+## Limitations
+
+- **Synthetic data.** The size and mix of leakage reflect generator settings. Real exports would be messier in ways this data is not.
+- **Churn is uncertain.** Only 29 of 150 accounts stopped buying. The evidence is too weak to prove or rule out a link between price increases and lost accounts, so the safe price increase is set from a deliberately cautious reading.
+- **Customer reaction is simplified.** All recovered leakage, including rebates and freight, is treated as a price increase.
+- **Tiers are fixed.** Accounts never change tier, so contract prices are easier to check than in practice.
+- **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.
+- **Some freight cannot be judged.** 1,201 lines that should carry freight have no billing data. They are left out of leakage.
+- **BI formulas are untested in the tools.** The KPIs are checked against the exported CSVs in Python, not in Power BI or Tableau.

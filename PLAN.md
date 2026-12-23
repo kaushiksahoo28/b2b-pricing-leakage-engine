@@ -1,16 +1,14 @@
 # B2B Pricing Leakage & Margin Recovery Engine: Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Find, size and prioritise recoverable margin in 24 months of B2B invoices, from messy raw data to an executive memo.
 
 **Architecture:** Python generates messy CSVs plus a separate answer key. MySQL stages them as text, cleans them into a star schema and defines every metric once, in views. Python simulates recovery from those views and writes JSON summaries. The memo, README and BI exports read only the views and that JSON.
 
-**Tech Stack:** Python 3.11+, pandas, numpy, statsmodels, scikit-learn, matplotlib, scipy, sqlalchemy, pymysql, python-dotenv, anthropic, pytest; MySQL 8.0.16+.
+**Tech Stack:** Python 3.11+, pandas, numpy, statsmodels, matplotlib, pymysql, python-dotenv, anthropic, pytest; MySQL 8.0.16+.
 
 **Spec:** The project brief (5 milestones) given in chat, plus `CLAUDE.md`. Where they differ, `CLAUDE.md` wins.
 
-**Status:** Approved 2026-12-23. Milestones 1 to 3 complete. Milestone 4 built, awaiting review.
+**Status:** Approved 2026-12-23. Milestones 1 to 4 complete. Milestone 5 built, awaiting review.
 
 ## Global Constraints
 
@@ -25,7 +23,7 @@
 
 ---
 
-## 1. Decisions for you to approve
+## 1. Design decisions
 
 | # | Decision | Default in this plan | Why it matters |
 |---|---|---|---|
@@ -144,7 +142,7 @@ Total leakage is **not** the same as recoverable margin. The README and memo mus
 ```
 b2b-pricing-leakage-engine/
 ├── README.md                     rendered from docs/README.template.md
-├── PLAN.md  CLAUDE.md  requirements.txt  pytest.ini  .env.example  .gitignore
+├── PLAN.md  CLAUDE.md  requirements.txt  pytest.ini  .env.example  .gitignore  .gitattributes
 ├── INTERVIEW_NOTES.md            gitignored
 ├── src/
 │   ├── config.py                 seed, sizes, rates, true elasticities, thresholds
@@ -408,11 +406,11 @@ README order: findings (total leakage, net recoverable margin, top sources) → 
 
 `INTERVIEW_NOTES.md`: a 60-second pitch, decisions D1–D7 with trade-offs, likely questions with answers, and what would change with real data.
 
-- [ ] Tests:
+- [x] Tests:
 ```python
 assert README == render(template, summaries)            # README is never edited by hand
 assert "synthetic" in README.lower()
 assert subprocess.run(["git", "check-ignore", "INTERVIEW_NOTES.md"]).returncode == 0
 assert git_ls_files("INTERVIEW_NOTES.md", ".env", "data/") == ""
 ```
-- [ ] Implement. From an empty database, run every `src/` stage in the order the README gives, then `pytest -v`; expect no failures and no skipped tests. Commit. **Final review.**
+- [x] Implement. From an empty database, run every `src/` stage in the order the README gives, then `pytest -v`; expect no failures and no skipped tests. Commit. **Final review.**

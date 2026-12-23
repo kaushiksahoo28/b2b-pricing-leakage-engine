@@ -1,4 +1,4 @@
-"""Milestone 4: export BI-ready CSVs, JSON summaries, charts and the KPI specification.
+"""Milestone 4: export BI-ready CSVs, JSON summaries, charts, the KPI specification and the README.
 
 Run from the repo root, after load_mysql.py:  python src/export_bi.py
 Everything is read from the SQL views and the Milestone 3 models. Nothing is recalculated here
@@ -27,6 +27,8 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 OUTPUTS_DIR = ROOT / "outputs"
 SPEC_TEMPLATE = ROOT / "docs" / "KPI_SPEC.template.md"
 SPEC = ROOT / "docs" / "KPI_SPEC.md"
+README_TEMPLATE = ROOT / "docs" / "README.template.md"
+README = ROOT / "README.md"
 
 # Customer, product and rep attributes are left to the dimension tables.
 FACT_COLUMNS = """invoice_line_key, invoice_no, line_no, invoice_date_key, rebate_date_key, customer_key, product_key,
@@ -318,9 +320,11 @@ def main() -> None:
     except DataQualityError as err:
         raise SystemExit(f"{err}\nNothing was exported. Fix the data and rerun load_mysql.py.") from None
     conn.close()
+    README.write_text(render(README_TEMPLATE.read_text(encoding="utf-8"), load_summaries(OUTPUTS_DIR / "summary")),
+                      encoding="utf-8", newline="\n")
     print("FILES WRITTEN")
     files = [*sorted(PROCESSED_DIR.glob("*.csv")), *sorted((OUTPUTS_DIR / "summary").glob("*.json")),
-             *sorted((OUTPUTS_DIR / "charts").glob("*.png")), SPEC]
+             *sorted((OUTPUTS_DIR / "charts").glob("*.png")), SPEC, README]
     for path in files:
         rows = f"{len(pd.read_csv(path, usecols=[0])):>8,} rows" if path.suffix == ".csv" else ""
         print(f"  {path.relative_to(ROOT).as_posix():<44}{path.stat().st_size / 1024:>9,.0f} KB {rows}")
