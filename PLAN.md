@@ -10,7 +10,7 @@
 
 **Spec:** The project brief (5 milestones) given in chat, plus `CLAUDE.md`. Where they differ, `CLAUDE.md` wins.
 
-**Status:** Approved 2026-12-23. Milestone 1 built, awaiting review.
+**Status:** Approved 2026-12-23. Milestones 1 and 2 complete.
 
 ## Global Constraints
 
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | D1 | Currency and regions | USD; North, South, East, West | Appears in every output |
 | D2 | What counts as unauthorized discount | Only the part **above** the rep's limit, with no approval code | Conservative. Counting the whole discount would inflate the headline |
-| D3 | Null freight billed | Stays NULL, adds nothing to leakage or the waterfall, and coverage is reported | Treating it as 0 would invent leakage |
+| D3 | Null freight billed | Stays NULL and never counts as leakage; coverage is reported. On `INCLUDED` accounts the freight cost still counts in pocket margin, because the terms say we paid it | Treating it as 0 on `PREPAID_ADD` would invent leakage |
 | D4 | Null discount | Recomputed from net amount, flagged `DERIVED` | It can be recovered exactly, so no guessing |
 | D5 | Returns | Kept as credit lines that reverse the original sale | Deleting them would overstate revenue |
 | D6 | Where cleaning happens | In MySQL (text staging, then fact) | Shows SQL skill and keeps the raw data auditable |
@@ -154,6 +154,7 @@ b2b-pricing-leakage-engine/
 │   ├── inject_defects.py         duplicates, nulls, date formats
 │   ├── db.py                     connection, SQL file runner
 │   ├── load_mysql.py             staging, transform, DQ gates
+│   ├── reconcile.py              SQL views against the answer key
 │   ├── elasticity_model.py       price elasticity by category
 │   ├── churn.py                  churn model
 │   ├── simulator.py              scenarios and guardrails
@@ -267,7 +268,7 @@ assert set(zip(raw.invoice_no, raw.line_no)) == set(zip(clean.invoice_no, clean.
 
 SQL tests use a separate database, `pricing_leakage_test`, and are skipped with a visible reason if MySQL is unreachable.
 
-- [ ] Tests:
+- [x] Tests:
 ```python
 assert counts["fact_invoices"] == distinct_business_keys(raw)
 assert load_all(conn, raw_dir) == counts                       # second run is identical
@@ -277,7 +278,7 @@ assert fact_dates == clean_dates                               # all four format
 with pytest.raises(DataQualityError, match="unparseable_dates"): load_all(conn, dir_with_bad_date)
 with pytest.raises(SystemExit, match="Cannot connect to MySQL"): get_connection(password="wrong")
 ```
-- [ ] Implement. `discount_pct` values recomputed from net amount are rounded to 4 decimals, and a breach needs more than 0.0005 above the limit, so rounding cannot create one. Insert in batches (no `LOCAL INFILE`, which is often disabled). Parse dates with `CASE … REGEXP … STR_TO_DATE`; dedupe with `ROW_NUMBER() OVER (PARTITION BY invoice_no, line_no ORDER BY load_id)`; load the fact in one transaction. Run the tests; commit.
+- [x] Implement. `discount_pct` values recomputed from net amount are rounded to 4 decimals, and a breach needs more than 0.0005 above the limit, so rounding cannot create one. Insert in batches (no `LOCAL INFILE`, which is often disabled). Parse dates with `CASE … REGEXP … STR_TO_DATE`; dedupe with `ROW_NUMBER() OVER (PARTITION BY invoice_no, line_no ORDER BY load_id)`; load the fact in one transaction. Run the tests; commit.
 
 #### Task 5: Automated data quality checks
 
@@ -292,8 +293,8 @@ with pytest.raises(SystemExit, match="Cannot connect to MySQL"): get_connection(
 | Fact | duplicate keys, orphan keys, net amount does not recompute (±0.01), invoiced price above contract price, return without an earlier sale, rebate dated before invoice, a month with no sales, under 50,000 rows | ERROR |
 | Fact | freight coverage below 95% | WARN |
 
-- [ ] Tests: every ERROR check passes on good data; for each of duplicate key, orphan, wrong net amount and unmatched return, calling the check on a staged or temp copy with that fault gives `status == "FAIL"` for that check only.
-- [ ] Implement; run the tests; commit.
+- [x] Tests: every ERROR check passes on good data; for each of duplicate key, orphan, wrong net amount and unmatched return, calling the check on a staged or temp copy with that fault gives `status == "FAIL"` for that check only.
+- [x] Implement; run the tests; commit.
 
 #### Task 6: Analytical views
 
@@ -301,14 +302,20 @@ with pytest.raises(SystemExit, match="Cannot connect to MySQL"): get_connection(
 
 **Produces:** the five views in section 2. `vw_line_economics` adds `contract_price, list_revenue, contract_revenue, tier_discount_amt, drift_amt, authorized_disc_amt, unauth_amt, contract_rebate_amt, excess_rebate_amt, absorbed_freight_amt, unbilled_freight_amt, total_leakage_amt, pocket_revenue, pocket_margin, freight_known`
 
-- [ ] Tests:
+- [x] Tests:
 ```python
 assert abs(list_rev - sum_of_deductions - pocket_margin) <= 1.00          # waterfall closes over all rows
 for col in LEAK_COLS: assert abs(detected[col] / injected[col] - 1) <= 0.01   # against the answer key, known freight only
 assert scalar("SELECT COUNT(*) FROM vw_line_economics WHERE freight_known=0 AND unbilled_freight_amt<>0") == 0
 assert waterfall_total == kpi_total == by_account_total                   # same leakage in every view
 ```
-- [ ] Implement; run the tests; commit. **Stop for review** with the first real KPI table.
+- [x] Implement; run the tests; commit. **Stop for review** with the first real KPI table.
+
+**Built differently from the plan:**
+- `src/reconcile.py` is new: it prints detected leakage against the answer key. The tests use the same function.
+- Surrogate keys are assigned in a fixed order instead of `AUTO_INCREMENT`, so a rerun gives the same keys.
+- One-cent differences on contract price or contract rebate are treated as rounding, not leakage.
+- Extra staging checks: `non_numeric_values` (ERROR) and `conflicting_duplicates` (WARN).
 
 ### Milestone 3: Elasticity and recovery simulator
 
