@@ -10,7 +10,7 @@
 
 **Spec:** The project brief (5 milestones) given in chat, plus `CLAUDE.md`. Where they differ, `CLAUDE.md` wins.
 
-**Status:** Approved 2026-12-23. Milestones 1 and 2 complete.
+**Status:** Approved 2026-12-23. Milestones 1 to 3 complete. Milestone 4 built, awaiting review.
 
 ## Global Constraints
 
@@ -165,7 +165,9 @@ b2b-pricing-leakage-engine/
 │   ├── 01_schema.sql   02_data_quality.sql   03_analytical_views.sql
 │   └── transform_fact.sql        staging to fact; run by load_mysql.py
 ├── docs/
-│   ├── KPI_SPEC.md               definitions, DAX, Tableau equivalents, tie-out values
+│   ├── KPI_SPEC.template.md      definitions, DAX, Tableau equivalents
+│   ├── KPI_SPEC.md               rendered from the template, with tie-out values
+│   ├── MEMO.template.md          memo used by --dry-run
 │   └── README.template.md
 ├── tests/                        test_data.py, then one file per later module
 ├── data/                         gitignored: raw/, ground_truth/, processed/ (BI-ready CSVs)
@@ -327,8 +329,8 @@ assert waterfall_total == kpi_total == by_account_total                   # same
 
 Method: for each category, regress log(quantity) on log(net unit price), with account×SKU and month fixed effects and standard errors clustered by account. Returns are excluded.
 
-- [ ] Tests: all five estimates are within ±0.30 of the true values in `config.py`; `ci_low < elasticity < ci_high`; adding return rows to the input does not change the result.
-- [ ] Implement; run the tests; commit.
+- [x] Tests: all five estimates are within ±0.30 of the true values in `config.py`; `ci_low < elasticity < ci_high`; adding return rows to the input does not change the result.
+- [x] Implement; run the tests; commit.
 
 #### Task 8: Churn, scenarios and guardrails
 
@@ -341,13 +343,13 @@ Method: for each category, regress log(quantity) on log(net unit price), with ac
 
 Rules:
 - **Churn event:** an account's last purchase is at least 3 months before the data ends. Model: logistic regression by account and quarter on recent price increase and tenure, with bootstrap by account.
-- **Few churn events are expected (~30), so the estimate will be uncertain.** The pessimistic case uses the 90th bootstrap percentile, and the README shows the range.
+- **Few churn events are expected (~30), so the estimate will be uncertain.** The pessimistic recovery scenario uses the 90th bootstrap percentile, the price guardrail the 97.5th, and the README shows the range.
 - **Price effect:** all recovered leakage, including rebates and freight, is treated as a price increase to the customer. This is conservative. New volume = old volume × (1 + increase) ^ elasticity.
 - **Scenarios:** recover 25%, 50%, 75% or 100% of leakage, each as pessimistic (`ci_low`), base and optimistic (`ci_high`).
-- **Safe price increase:** the largest step from 0% to 10% (in 0.5% steps) where pessimistic margin change is ≥ 0 and added churn is ≤ 2 percentage points.
+- **Safe price increase:** the largest step from 0% to 10% (in 0.5% steps) where pessimistic margin change is ≥ 0 and added churn is ≤ 2 percentage points, reading churn at the **97.5th bootstrap percentile**. This gives **2.0%** for every tier and category. (The first version used the 90th percentile and gave 3.0%; it was tightened at review because the churn evidence is weak.)
 - **Safe discount:** the largest discretionary discount that keeps pocket margin at or above 15%.
 
-- [ ] Tests:
+- [x] Tests:
 ```python
 assert model_on_large_synthetic_panel.added_churn(0.05) > model_on_large_synthetic_panel.added_churn(0.01) >= 0
 assert (sim.net_recoverable <= sim.gross_recovered).all()
@@ -356,7 +358,7 @@ assert simulate_with_zero_elasticity_and_zero_churn.net_recoverable == gross_rec
 assert pessimistic_total <= base_total <= optimistic_total
 assert guard.max_safe_price_increase_pct.between(0, 0.10).all()
 ```
-- [ ] Implement; run the tests; commit. **Stop for review** with the guardrail table.
+- [x] Implement; run the tests; commit. **Stop for review** with the guardrail table.
 
 ### Milestone 4: BI exports and memo
 
@@ -368,8 +370,8 @@ assert guard.max_safe_price_increase_pct.between(0, 0.10).all()
 
 `KPI_SPEC.md` gives, for each metric in section 3: definition, SQL source, DAX, Tableau formula, format and the expected value to check against. It also covers relationships (`rebate_date_key` is an inactive relationship, used through `USERELATIONSHIP`) and a suggested three-page report layout.
 
-- [ ] Tests: every metric recomputed from `fact_line_economics.csv` matches `kpis.json` within 0.01; CSVs are UTF-8 with ISO dates and an empty string for NULL; every KPI key in the JSON appears in `KPI_SPEC.md`.
-- [ ] Implement; run the tests; commit.
+- [x] Tests: every metric recomputed from `fact_line_economics.csv` matches `kpis.json` within 0.01; CSVs are UTF-8 with ISO dates and an empty string for NULL; every KPI key in the JSON appears in `KPI_SPEC.md`.
+- [x] Implement; run the tests; commit.
 
 #### Task 10: Executive memo
 
@@ -379,7 +381,7 @@ assert guard.max_safe_price_increase_pct.between(0, 0.10).all()
 
 **How invented numbers are blocked:** the model receives only the JSON and must write figures as tokens such as `{{kpis.total_leakage}}`. The script rejects any digit outside a token and any unknown token, retries once, then exits without writing. `render` then fills in the real values.
 
-- [ ] Tests:
+- [x] Tests:
 ```python
 with pytest.raises(KeyError): render("{{kpis.nope}}", data)
 assert "{{" not in dry_run_memo
@@ -388,7 +390,13 @@ assert not memo_path.exists()        # after two invalid drafts from a stubbed c
 assert prompt_payload_keys == {"kpis", "leakage", "recovery", "data_quality"}
 with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"): generate_memo(summary_dir)  # key unset, not dry-run
 ```
-- [ ] Implement. Memo is at most one page: headline, where margin leaks, what is recoverable, three actions with owners, risks and assumptions. `--dry-run` fills a fixed template. Run the tests; commit. **Stop for review.**
+- [x] Implement. Memo is at most one page: headline, where margin leaks, what is recoverable, three actions with owners, risks and assumptions. `--dry-run` fills a fixed template. Run the tests; commit. **Stop for review.**
+
+**Built differently from the plan:**
+- `docs/KPI_SPEC.md` is rendered from a template by `export_bi.py`, so its expected values are never typed by hand.
+- Number words ("half", "million") are rejected in memo drafts as well as digits, and the synthetic-data note is added by code.
+- `fact_line_economics.csv` leaves customer, product and rep attributes to the dimension files.
+- Ratios of row counts in the SQL views now keep 6 decimals; MySQL had cut them to 4.
 
 ### Milestone 5: README and interview notes
 

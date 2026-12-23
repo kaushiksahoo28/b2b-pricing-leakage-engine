@@ -1,0 +1,196 @@
+{
+  "by_type": {
+    "unauthorized_discount": {
+      "name": "Unauthorized discounts",
+      "amount": 2397180.35,
+      "share": 0.485379,
+      "sales_lines": 6464,
+      "accounts": 150
+    },
+    "unbilled_freight": {
+      "name": "Unbilled freight",
+      "amount": 1051885.16,
+      "share": 0.212985,
+      "sales_lines": 5568,
+      "accounts": 104
+    },
+    "price_drift": {
+      "name": "Off-tier price drift",
+      "amount": 964089.54,
+      "share": 0.195208,
+      "sales_lines": 3045,
+      "accounts": 15
+    },
+    "excess_rebate": {
+      "name": "Excess rebates",
+      "amount": 525629.5,
+      "share": 0.106429,
+      "sales_lines": 4236,
+      "accounts": 150
+    }
+  },
+  "ranked": [
+    {
+      "name": "Unauthorized discounts",
+      "amount": 2397180.35,
+      "share": 0.485379,
+      "sales_lines": 6464,
+      "accounts": 150
+    },
+    {
+      "name": "Unbilled freight",
+      "amount": 1051885.16,
+      "share": 0.212985,
+      "sales_lines": 5568,
+      "accounts": 104
+    },
+    {
+      "name": "Off-tier price drift",
+      "amount": 964089.54,
+      "share": 0.195208,
+      "sales_lines": 3045,
+      "accounts": 15
+    },
+    {
+      "name": "Excess rebates",
+      "amount": 525629.5,
+      "share": 0.106429,
+      "sales_lines": 4236,
+      "accounts": 150
+    }
+  ],
+  "by_tier": {
+    "Gold": {
+      "amount": 1880424.6,
+      "rate": 0.023297
+    },
+    "Platinum": {
+      "amount": 1242468.47,
+      "rate": 0.016498
+    },
+    "Silver": {
+      "amount": 1815891.48,
+      "rate": 0.022575
+    }
+  },
+  "top_accounts_count": 10,
+  "top_accounts": [
+    {
+      "customer_id": "C106",
+      "name": "Corvane Fabrication",
+      "tier": "Gold",
+      "region": "West",
+      "amount": 160576.16,
+      "leakage_rate": 0.095989
+    },
+    {
+      "customer_id": "C057",
+      "name": "Norvell Builders",
+      "tier": "Platinum",
+      "region": "East",
+      "amount": 149844.37,
+      "leakage_rate": 0.036819
+    },
+    {
+      "customer_id": "C148",
+      "name": "Norvell Fabrication",
+      "tier": "Gold",
+      "region": "West",
+      "amount": 147660.63,
+      "leakage_rate": 0.067172
+    },
+    {
+      "customer_id": "C018",
+      "name": "Keldor Components",
+      "tier": "Platinum",
+      "region": "South",
+      "amount": 125954.14,
+      "leakage_rate": 0.027523
+    },
+    {
+      "customer_id": "C104",
+      "name": "Brask Civil Works",
+      "tier": "Gold",
+      "region": "North",
+      "amount": 121874.64,
+      "leakage_rate": 0.056257
+    },
+    {
+      "customer_id": "C132",
+      "name": "Eskell Components",
+      "tier": "Gold",
+      "region": "West",
+      "amount": 116556.16,
+      "leakage_rate": 0.058947
+    },
+    {
+      "customer_id": "C081",
+      "name": "Lomand Fabrication",
+      "tier": "Gold",
+      "region": "North",
+      "amount": 110798.51,
+      "leakage_rate": 0.045638
+    },
+    {
+      "customer_id": "C122",
+      "name": "Harvek Packing",
+      "tier": "Platinum",
+      "region": "South",
+      "amount": 103725.21,
+      "leakage_rate": 0.029537
+    },
+    {
+      "customer_id": "C026",
+      "name": "Ostrane Builders",
+      "tier": "Silver",
+      "region": "South",
+      "amount": 103414.23,
+      "leakage_rate": 0.053907
+    },
+    {
+      "customer_id": "C037",
+      "name": "Fenwyn Energy Systems",
+      "tier": "Silver",
+      "region": "South",
+      "amount": 101359.5,
+      "leakage_rate": 0.079438
+    }
+  ],
+  "top_unauthorized_reps": {
+    "count": 4,
+    "total_reps": 16,
+    "share": 0.563625,
+    "amount": 1351110.76,
+    "names": "Felix Arden, Pavel Stroud, Liam Thorne, Elena Frost",
+    "reps": [
+      {
+        "rep_id": "R05",
+        "name": "Felix Arden",
+        "limit": 0.05,
+        "amount": 357570.25,
+        "breach_rate": 0.528864
+      },
+      {
+        "rep_id": "R11",
+        "name": "Pavel Stroud",
+        "limit": 0.08,
+        "amount": 353305.9,
+        "breach_rate": 0.551164
+      },
+      {
+        "rep_id": "R15",
+        "name": "Liam Thorne",
+        "limit": 0.08,
+        "amount": 342747.85,
+        "breach_rate": 0.535149
+      },
+      {
+        "rep_id": "R07",
+        "name": "Elena Frost",
+        "limit": 0.08,
+        "amount": 297486.76,
+        "breach_rate": 0.498898
+      }
+    ]
+  }
+}

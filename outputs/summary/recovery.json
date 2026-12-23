@@ -1,0 +1,239 @@
+{
+  "scenarios": {
+    "pessimistic": {
+      "r25": {
+        "gross": 1234696.14,
+        "volume_loss": 399609.16,
+        "churn_loss": 164384.69,
+        "net": 670702.29,
+        "net_per_year": 335351.14,
+        "kept_share": 0.543212
+      },
+      "r50": {
+        "gross": 2469392.27,
+        "volume_loss": 865720.77,
+        "churn_loss": 362054.63,
+        "net": 1241616.88,
+        "net_per_year": 620808.44,
+        "kept_share": 0.502803
+      },
+      "r75": {
+        "gross": 3704088.41,
+        "volume_loss": 1390389.96,
+        "churn_loss": 598278.45,
+        "net": 1715420.0,
+        "net_per_year": 857710.0,
+        "kept_share": 0.463115
+      },
+      "r100": {
+        "gross": 4938784.55,
+        "volume_loss": 1966967.93,
+        "churn_loss": 881112.2,
+        "net": 2090704.42,
+        "net_per_year": 1045352.21,
+        "kept_share": 0.423324
+      }
+    },
+    "base": {
+      "r25": {
+        "gross": 1234696.14,
+        "volume_loss": 370735.87,
+        "churn_loss": 21954.17,
+        "net": 842006.1,
+        "net_per_year": 421003.05,
+        "kept_share": 0.681954
+      },
+      "r50": {
+        "gross": 2469392.27,
+        "volume_loss": 804285.37,
+        "churn_loss": 44991.59,
+        "net": 1620115.32,
+        "net_per_year": 810057.66,
+        "kept_share": 0.656079
+      },
+      "r75": {
+        "gross": 3704088.41,
+        "volume_loss": 1293401.43,
+        "churn_loss": 69005.16,
+        "net": 2341681.82,
+        "net_per_year": 1170840.91,
+        "kept_share": 0.632188
+      },
+      "r100": {
+        "gross": 4938784.55,
+        "volume_loss": 1831993.07,
+        "churn_loss": 93914.53,
+        "net": 3012876.95,
+        "net_per_year": 1506438.48,
+        "kept_share": 0.610044
+      }
+    },
+    "optimistic": {
+      "r25": {
+        "gross": 1234696.14,
+        "volume_loss": 341791.7,
+        "churn_loss": 0.0,
+        "net": 892904.44,
+        "net_per_year": 446452.22,
+        "kept_share": 0.723177
+      },
+      "r50": {
+        "gross": 2469392.27,
+        "volume_loss": 742543.9,
+        "churn_loss": 0.0,
+        "net": 1726848.37,
+        "net_per_year": 863424.19,
+        "kept_share": 0.699301
+      },
+      "r75": {
+        "gross": 3704088.41,
+        "volume_loss": 1195683.16,
+        "churn_loss": 0.0,
+        "net": 2508405.25,
+        "net_per_year": 1254202.62,
+        "kept_share": 0.677199
+      },
+      "r100": {
+        "gross": 4938784.55,
+        "volume_loss": 1695661.77,
+        "churn_loss": 0.0,
+        "net": 3243122.78,
+        "net_per_year": 1621561.39,
+        "kept_share": 0.656664
+      }
+    }
+  },
+  "guardrail": {
+    "max_price_increase": 0.02,
+    "churn_percentile": 97.5,
+    "max_added_churn": 0.02,
+    "added_churn_median": 0.001361,
+    "added_churn_cautious": 0.015382,
+    "margin_floor": 0.15,
+    "tightest_discount": {
+      "tier": "Platinum",
+      "category": "Power Tools",
+      "limit": 0.045
+    },
+    "lowest_rep_limit": 0.05,
+    "highest_rep_limit": 0.12,
+    "cells": 15,
+    "cells_below_highest_rep_limit": 3,
+    "discount_limits": [
+      {
+        "tier": "Gold",
+        "category": "Bearings",
+        "limit": 0.215
+      },
+      {
+        "tier": "Gold",
+        "category": "Electrical",
+        "limit": 0.18
+      },
+      {
+        "tier": "Gold",
+        "category": "Fasteners",
+        "limit": 0.21
+      },
+      {
+        "tier": "Gold",
+        "category": "Power Tools",
+        "limit": 0.14
+      },
+      {
+        "tier": "Gold",
+        "category": "Safety Equipment",
+        "limit": 0.2
+      },
+      {
+        "tier": "Platinum",
+        "category": "Bearings",
+        "limit": 0.12
+      },
+      {
+        "tier": "Platinum",
+        "category": "Electrical",
+        "limit": 0.07
+      },
+      {
+        "tier": "Platinum",
+        "category": "Fasteners",
+        "limit": 0.12
+      },
+      {
+        "tier": "Platinum",
+        "category": "Power Tools",
+        "limit": 0.045
+      },
+      {
+        "tier": "Platinum",
+        "category": "Safety Equipment",
+        "limit": 0.105
+      },
+      {
+        "tier": "Silver",
+        "category": "Bearings",
+        "limit": 0.28
+      },
+      {
+        "tier": "Silver",
+        "category": "Electrical",
+        "limit": 0.24
+      },
+      {
+        "tier": "Silver",
+        "category": "Fasteners",
+        "limit": 0.285
+      },
+      {
+        "tier": "Silver",
+        "category": "Power Tools",
+        "limit": 0.22
+      },
+      {
+        "tier": "Silver",
+        "category": "Safety Equipment",
+        "limit": 0.275
+      }
+    ]
+  },
+  "churn": {
+    "accounts_lost": 29,
+    "accounts": 150,
+    "effect_low": -28.86,
+    "effect_high": 24.38,
+    "evidence": "too weak to prove or rule out a link between price increases and lost accounts"
+  },
+  "elasticity": [
+    {
+      "category": "Bearings",
+      "estimate": -0.9109,
+      "ci_low": -1.0311,
+      "ci_high": -0.7908
+    },
+    {
+      "category": "Electrical",
+      "estimate": -1.199,
+      "ci_low": -1.319,
+      "ci_high": -1.079
+    },
+    {
+      "category": "Fasteners",
+      "estimate": -1.6775,
+      "ci_low": -1.789,
+      "ci_high": -1.5661
+    },
+    {
+      "category": "Power Tools",
+      "estimate": -2.2267,
+      "ci_low": -2.3333,
+      "ci_high": -2.12
+    },
+    {
+      "category": "Safety Equipment",
+      "estimate": -0.619,
+      "ci_low": -0.741,
+      "ci_high": -0.497
+    }
+  ]
+}

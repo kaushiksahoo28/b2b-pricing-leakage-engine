@@ -1,5 +1,8 @@
 -- Analytical views. vw_line_economics is the ONLY place leakage is calculated and the only
 -- view that reads fact_invoices. Every other view aggregates it, so totals cannot disagree.
+--
+-- Ratios of row counts are multiplied by 1.000000 first: MySQL keeps only 4 decimals when it
+-- divides whole numbers.
 
 -- ---------- Line economics ----------
 -- Every dollar between list price and pocket margin falls into exactly one bucket:
@@ -144,7 +147,7 @@ SELECT rep_key, rep_id, rep_name, rep_level, tier, sales_lines, discounted_lines
        ROUND(discount_value / NULLIF(gross_value, 0)
              - SUM(discount_value) OVER (PARTITION BY tier) / SUM(gross_value) OVER (PARTITION BY tier), 6)
            AS gap_to_tier_avg_pct,
-       ROUND(breach_lines / NULLIF(discounted_lines, 0), 6) AS breach_rate,
+       ROUND(breach_lines * 1.000000 / NULLIF(discounted_lines, 0), 6) AS breach_rate,
        unauth_amt
 FROM by_rep;
 
@@ -181,7 +184,7 @@ WITH t AS (
            SUM(total_leakage_amt) AS total_leakage_amt,
            SUM(is_return = 0 AND is_breach) AS breach_lines,
            SUM(is_return = 0 AND discount_pct > 0) AS discounted_lines,
-           AVG(IF(freight_terms = 'PREPAID_ADD', freight_known, NULL)) AS freight_coverage
+           AVG(IF(freight_terms = 'PREPAID_ADD', freight_known * 1.000000, NULL)) AS freight_coverage
     FROM vw_line_economics
 ),
 top_reps AS (
@@ -194,7 +197,7 @@ SELECT t.invoice_lines, t.list_revenue, t.contract_revenue, t.net_invoice_revenu
        ROUND(t.total_leakage_amt / t.contract_revenue, 6) AS leakage_rate,
        ROUND(t.net_invoice_revenue / t.list_revenue, 6) AS price_realization,
        ROUND(t.pocket_margin / t.pocket_revenue, 6) AS pocket_margin_pct,
-       ROUND(t.breach_lines / t.discounted_lines, 6) AS unauth_discount_rate,
+       ROUND(t.breach_lines * 1.000000 / t.discounted_lines, 6) AS unauth_discount_rate,
        ROUND(t.freight_coverage, 6) AS freight_coverage,
        (SELECT cumulative_share FROM vw_leakage_by_account WHERE leakage_rank = 10) AS top10_account_share,
        ROUND(top_reps.amt / t.total_leakage_amt, 6) AS top3_rep_share

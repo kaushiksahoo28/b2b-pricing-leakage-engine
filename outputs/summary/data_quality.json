@@ -1,0 +1,14 @@
+{
+  "raw_rows": 56299,
+  "loaded_lines": 55173,
+  "duplicate_rows_removed": 1126,
+  "null_discounts": 1691,
+  "null_freight": 1725,
+  "non_iso_dates": 17240,
+  "negative_quantities": 1103,
+  "blocking_checks": 13,
+  "blocking_checks_passed": 13,
+  "warnings": 0,
+  "unknown_freight_lines": 1201,
+  "unknown_freight_cost": 296362.77
+}
