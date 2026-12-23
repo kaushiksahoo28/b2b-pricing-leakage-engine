@@ -107,21 +107,24 @@ Tests use a separate database, `pricing_leakage_test`, and delete it afterwards.
 
 ## Data quality
 
+Counts below "Invoice lines loaded" are taken after duplicates are removed.
+
 | Check | Result |
 |---|---:|
 | Raw rows received | {{data_quality.raw_rows|int}} |
 | Duplicate rows removed | {{data_quality.duplicate_rows_removed|int}} |
 | Invoice lines loaded | {{data_quality.loaded_lines|int}} |
-| Dates converted from other formats | {{data_quality.non_iso_dates|int}} |
-| Missing discounts recalculated from the net amount | {{data_quality.null_discounts|int}} |
-| Missing freight charges, kept as unknown | {{data_quality.null_freight|int}} |
-| Return rows, kept as credits | {{data_quality.negative_quantities|int}} |
+| Dates converted from other formats | {{data_quality.dates_converted|int}} |
+| Missing discounts recalculated from the net amount | {{data_quality.discounts_recalculated|int}} |
+| Missing freight charges, kept as unknown | {{data_quality.freight_unknown|int}} |
+| Return lines, kept as credits | {{data_quality.returns_loaded|int}} |
 | Blocking checks passed | {{data_quality.blocking_checks_passed|int}} of {{data_quality.blocking_checks|int}} |
 
 ## Limitations
 
 - **Synthetic data.** The size and mix of leakage reflect generator settings. Real exports would be messier in ways this data is not.
 - **Churn is uncertain.** Only {{recovery.churn.accounts_lost|int}} of {{recovery.churn.accounts|int}} accounts stopped buying. The evidence is {{recovery.churn.evidence}}, so the safe price increase is set from a deliberately cautious reading.
+- **The recoverable amount assumes full recovery, all at once.** For {{recovery.guardrail.accounts_above_limit_at_full_recovery|int}} of {{recovery.churn.accounts|int}} accounts, that would raise the average price by more than the {{recovery.guardrail.max_price_increase|pct}} limit recommended above. Phasing it in would bring the gain in more slowly, and the model does not estimate how much.
 - **Customer reaction is simplified.** All recovered leakage, including rebates and freight, is treated as a price increase.
 - **Tiers are fixed.** Accounts never change tier, so contract prices are easier to check than in practice.
 - **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.

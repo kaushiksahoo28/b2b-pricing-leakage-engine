@@ -6,9 +6,9 @@
 
 **Tech Stack:** Python 3.11+, pandas, numpy, statsmodels, matplotlib, pymysql, python-dotenv, anthropic, pytest; MySQL 8.0.16+.
 
-**Spec:** The project brief (5 milestones) given in chat, plus `CLAUDE.md`. Where they differ, `CLAUDE.md` wins.
+**Spec:** The project brief (5 milestones) and local project rules, which are not in the repo.
 
-**Status:** Approved 2026-12-23. Milestones 1 to 4 complete. Milestone 5 built, awaiting review.
+**Status:** Approved 2026-12-23. All five milestones complete.
 
 ## Global Constraints
 
@@ -142,7 +142,7 @@ Total leakage is **not** the same as recoverable margin. The README and memo mus
 ```
 b2b-pricing-leakage-engine/
 ├── README.md                     rendered from docs/README.template.md
-├── PLAN.md  CLAUDE.md  requirements.txt  pytest.ini  .env.example  .gitignore  .gitattributes
+├── PLAN.md  requirements.txt  pytest.ini  .env.example  .gitignore  .gitattributes
 ├── INTERVIEW_NOTES.md            gitignored
 ├── src/
 │   ├── config.py                 seed, sizes, rates, true elasticities, thresholds

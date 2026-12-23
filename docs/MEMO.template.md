@@ -29,5 +29,6 @@ We gave away **{{kpis.total_leakage_amt|usdm}}** in margin outside our own prici
 ## Risks and assumptions
 
 - **Churn is the main unknown.** Only {{recovery.churn.accounts_lost|int}} of {{recovery.churn.accounts|int}} accounts stopped buying, and the evidence is {{recovery.churn.evidence}}. Churn losses could be higher than the range above, so the price limit is set cautiously.
+- **The realistic gain assumes everything is recovered at once.** For {{recovery.guardrail.accounts_above_limit_at_full_recovery|int}} of {{recovery.churn.accounts|int}} accounts, that would exceed the {{recovery.guardrail.max_price_increase|pct}} step limit. Phasing it in will bring the gain in more slowly.
 - **All recovered leakage is treated as a price increase to the customer.** This is deliberately conservative.
 - **Some freight is unknown.** Billing data is missing on {{data_quality.unknown_freight_lines|int}} lines. They are left out, so actual leakage may be higher.

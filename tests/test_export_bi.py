@@ -114,6 +114,23 @@ def test_recovery_summary_matches_the_scenario_csv(summaries, tables):
         tables["guardrails"].max_safe_price_increase_pct.min()
 
 
+def test_data_quality_counts_describe_the_loaded_lines_not_the_raw_rows(summaries, data):
+    first_copy = data.raw.drop_duplicates(["invoice_no", "line_no"])
+    q = summaries["data_quality"]
+    assert q["discounts_recalculated"] == (first_copy.discount_pct == "").sum()
+    assert q["freight_unknown"] == (first_copy.freight_billed == "").sum()
+    assert q["returns_loaded"] == (first_copy.quantity.astype(int) < 0).sum()
+    assert q["dates_converted"] == (~first_copy.invoice_date.str.fullmatch(r"\d{4}-\d{2}-\d{2}")).sum()
+    assert q["loaded_lines"] == len(first_copy) == q["raw_rows"] - q["duplicate_rows_removed"]
+
+
+def test_accounts_above_the_price_limit_can_be_rebuilt_from_the_fact_csv(star, summaries):
+    by_account = star.groupby("customer_key")[["total_leakage_amt", "net_amount"]].sum()
+    g = summaries["recovery"]["guardrail"]
+    above = by_account.total_leakage_amt / by_account.net_amount > g["max_price_increase"]
+    assert g["accounts_above_limit_at_full_recovery"] == above.sum() > 0
+
+
 def test_leakage_types_add_up_to_the_kpi_total(summaries):
     by_type = summaries["leakage"]["by_type"].values()
     assert sum(t["amount"] for t in by_type) == pytest.approx(summaries["kpis"]["total_leakage_amt"], abs=0.02)

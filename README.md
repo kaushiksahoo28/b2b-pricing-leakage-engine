@@ -107,21 +107,24 @@ Tests use a separate database, `pricing_leakage_test`, and delete it afterwards.
 
 ## Data quality
 
+Counts below "Invoice lines loaded" are taken after duplicates are removed.
+
 | Check | Result |
 |---|---:|
 | Raw rows received | 56,299 |
 | Duplicate rows removed | 1,126 |
 | Invoice lines loaded | 55,173 |
-| Dates converted from other formats | 17,240 |
-| Missing discounts recalculated from the net amount | 1,691 |
-| Missing freight charges, kept as unknown | 1,725 |
-| Return rows, kept as credits | 1,103 |
+| Dates converted from other formats | 16,636 |
+| Missing discounts recalculated from the net amount | 1,653 |
+| Missing freight charges, kept as unknown | 1,687 |
+| Return lines, kept as credits | 1,082 |
 | Blocking checks passed | 13 of 13 |
 
 ## Limitations
 
 - **Synthetic data.** The size and mix of leakage reflect generator settings. Real exports would be messier in ways this data is not.
 - **Churn is uncertain.** Only 29 of 150 accounts stopped buying. The evidence is too weak to prove or rule out a link between price increases and lost accounts, so the safe price increase is set from a deliberately cautious reading.
+- **The recoverable amount assumes full recovery, all at once.** For 49 of 150 accounts, that would raise the average price by more than the 2.0% limit recommended above. Phasing it in would bring the gain in more slowly, and the model does not estimate how much.
 - **Customer reaction is simplified.** All recovered leakage, including rebates and freight, is treated as a price increase.
 - **Tiers are fixed.** Accounts never change tier, so contract prices are easier to check than in practice.
 - **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.

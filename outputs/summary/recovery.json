@@ -105,6 +105,7 @@
   },
   "guardrail": {
     "max_price_increase": 0.02,
+    "accounts_above_limit_at_full_recovery": 49,
     "churn_percentile": 97.5,
     "max_added_churn": 0.02,
     "added_churn_median": 0.001361,

@@ -160,6 +160,8 @@ def _recovery(lines, elasticity, churn, sim, guard, reps) -> dict:
         for rate, t in totals.loc[name].iterrows()} for name in SCENARIOS}
 
     limit = float(guard.max_safe_price_increase_pct.min())
+    by_account = lines.groupby("customer_id")[["total_leakage_amt", "net_amount"]].sum()
+    above_limit = by_account.total_leakage_amt / by_account.net_amount > limit
     median, cautious = (churn.added_churn(limit, q) for q in (50, GUARDRAIL_CHURN_PERCENTILE))
     low, high = np.percentile(churn.draws[:, 1], [2.5, 97.5])
     tightest = guard.loc[guard.max_safe_discount_pct.idxmin()]
@@ -167,7 +169,8 @@ def _recovery(lines, elasticity, churn, sim, guard, reps) -> dict:
     return {
         "scenarios": scenarios,
         "guardrail": {
-            "max_price_increase": limit, "churn_percentile": GUARDRAIL_CHURN_PERCENTILE,
+            "max_price_increase": limit, "accounts_above_limit_at_full_recovery": int(above_limit.sum()),
+            "churn_percentile": GUARDRAIL_CHURN_PERCENTILE,
             "max_added_churn": MAX_ADDED_CHURN, "added_churn_median": _ratio(median),
             "added_churn_cautious": _ratio(cautious), "margin_floor": MIN_POCKET_MARGIN,
             "tightest_discount": {"tier": tightest.tier, "category": tightest.category,
@@ -189,15 +192,23 @@ def _recovery(lines, elasticity, churn, sim, guard, reps) -> dict:
 def _data_quality(conn, checks) -> dict:
     found = checks.set_index("check_name").failed_rows
     blocking = checks[checks.severity == "ERROR"]
+    # Counted on the loaded lines. The staging checks also count the duplicate copies.
+    loaded = query(conn, """SELECT COUNT(*) AS n, SUM(discount_source = 'DERIVED') AS derived,
+                                   SUM(freight_billed IS NULL) AS no_freight, SUM(is_return) AS returned
+                            FROM fact_invoices""").iloc[0]
+    converted = query(conn, r"""SELECT SUM(invoice_date NOT REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') FROM (
+                                    SELECT invoice_date, ROW_NUMBER() OVER (PARTITION BY invoice_no, line_no
+                                                                            ORDER BY load_id) AS copy_no
+                                    FROM stg_invoices) s WHERE copy_no = 1""").iloc[0, 0]
     unknown = query(conn, """SELECT COUNT(*), SUM(f.freight_cost) FROM vw_line_economics v
                              JOIN fact_invoices f USING (invoice_line_key)
                              WHERE v.freight_terms = 'PREPAID_ADD' AND v.freight_known = 0""").iloc[0]
     return {
         "raw_rows": int(query(conn, "SELECT COUNT(*) FROM stg_invoices").iloc[0, 0]),
-        "loaded_lines": int(query(conn, "SELECT COUNT(*) FROM fact_invoices").iloc[0, 0]),
+        "loaded_lines": int(loaded.n),
         "duplicate_rows_removed": int(found["duplicate_rows"]),
-        "null_discounts": int(found["null_discount"]), "null_freight": int(found["null_freight_billed"]),
-        "non_iso_dates": int(found["non_iso_dates"]), "negative_quantities": int(found["negative_quantity"]),
+        "dates_converted": int(converted), "discounts_recalculated": int(loaded.derived),
+        "freight_unknown": int(loaded.no_freight), "returns_loaded": int(loaded.returned),
         "blocking_checks": len(blocking), "blocking_checks_passed": int((blocking.status == "PASS").sum()),
         "warnings": int((checks.status == "WARN").sum()),
         "unknown_freight_lines": int(unknown.iloc[0]), "unknown_freight_cost": _money(unknown.iloc[1]),

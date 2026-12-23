@@ -29,6 +29,7 @@ We gave away **$4.94M** in margin outside our own pricing rules, equal to 2.1% o
 ## Risks and assumptions
 
 - **Churn is the main unknown.** Only 29 of 150 accounts stopped buying, and the evidence is too weak to prove or rule out a link between price increases and lost accounts. Churn losses could be higher than the range above, so the price limit is set cautiously.
+- **The realistic gain assumes everything is recovered at once.** For 49 of 150 accounts, that would exceed the 2.0% step limit. Phasing it in will bring the gain in more slowly.
 - **All recovered leakage is treated as a price increase to the customer.** This is deliberately conservative.
 - **Some freight is unknown.** Billing data is missing on 1,201 lines. They are left out, so actual leakage may be higher.
 
