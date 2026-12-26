@@ -78,9 +78,11 @@ flowchart LR
 
 You need **Python 3.11+** and a running **MySQL 8.0.16+** server, with a user that can create databases.
 
-**1. Install** (from the repo root)
+**1. Download and install**
 
 ```bash
+git clone https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine.git
+cd b2b-pricing-leakage-engine
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 source .venv/bin/activate       # macOS or Linux
@@ -149,3 +151,7 @@ Counts below "Invoice lines loaded" are taken after duplicates are removed.
 - **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.
 - **Some freight cannot be judged.** {{data_quality.unknown_freight_lines|int}} lines that should carry freight have no billing data. They are left out of leakage.
 - **Tableau formulas are untested.** The headline Power BI figures were compared with the SQL results by hand. The Tableau versions have not been run.
+
+## License
+
+[MIT](LICENSE). You are free to use, change and share this code.
