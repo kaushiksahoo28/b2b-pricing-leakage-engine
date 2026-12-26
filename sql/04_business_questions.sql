@@ -4,12 +4,13 @@
 -- Leakage is never recalculated here: every query reads the views in 03_analytical_views.sql.
 -- "Finding" lines are templates, so no figure is typed by hand: {{r.0.name|pct}} is column "name" in the
 -- first result row, {{last.name|pct}} is the last row and {{n|int}} is the number of rows.
+-- "Latest" and "previous" periods come from vw_compare_months: 12 months each when the data is long enough.
 -- "Format" lines say how to show each column in the document.
 
 -- Q1. Where does each dollar of list price go before it becomes margin?
 -- Skills: conditional aggregation, subquery
 -- Format: amount=usd, share_of_list=pct
--- Finding: The company keeps {{last.share_of_list|pct}} of list price as pocket margin. Contract terms and approved discounts explain most of the gap between list and pocket revenue. The four leakage steps are small by comparison, but they are the only ones nobody agreed to.
+-- Finding: The company keeps {{last.share_of_list|pct}} of list price as pocket margin. The rows marked LEAKAGE are the only ones nobody agreed to.
 SELECT step_name,
        step_type,
        ROUND(SUM(amount), 0) AS amount,
@@ -21,7 +22,7 @@ ORDER BY step_no;
 -- Q2. Is leakage getting better or worse month by month?
 -- Skills: CTE, moving average with a window frame
 -- Format: leakage=usd, leakage_rate=pct2, leakage_3m_avg=usd
--- Finding: Leakage is getting worse. It grew from {{r.0.leakage_rate|pct}} of contract revenue in {{r.0.yr_month}} to {{last.leakage_rate|pct}} in {{last.yr_month}}. The rate matters more than the dollar amount, because sales also change from month to month.
+-- Finding: Leakage was {{r.0.leakage_rate|pct}} of contract revenue in {{r.0.yr_month}} and {{last.leakage_rate|pct}} in {{last.yr_month}}. The rate matters more than the dollar amount, because sales also change from month to month.
 WITH monthly AS (
     SELECT yr_month,
            SUM(total_leakage_amt) AS leakage,
@@ -38,38 +39,41 @@ SELECT yr_month,
 FROM monthly
 ORDER BY yr_month;
 
--- Q3. Which type of leakage changed most between the two years?
+-- Q3. Which type of leakage changed most between the last two periods?
 -- Skills: UNION ALL to turn columns into rows, conditional aggregation
--- Format: leakage_2024=usd, leakage_2025=usd, change_amount=usd, change_pct=pct
--- Finding: {{r.0.leakage_type}} is the reason leakage is rising: it went from {{r.0.leakage_2024|usdm}} to {{r.0.leakage_2025|usdm}}, while every other type fell. It is not the largest type, but it is the one to stop first.
-WITH typed AS (
-    SELECT LEFT(yr_month, 4) AS yr, 'Unauthorized discounts' AS leakage_type, unauth_amt AS amount FROM vw_line_economics
+-- Format: previous_period=usd, latest_period=usd, change_amount=usd, change_pct=pct
+-- Finding: {{r.0.leakage_type}} changed most, from {{r.0.previous_period|usdm}} to {{r.0.latest_period|usdm}}. The type that changes fastest is worth a look first, even when it is not the largest.
+WITH compared AS (
+    SELECT v.*, m.period FROM vw_line_economics v JOIN vw_compare_months m ON m.yr_month = v.yr_month
+),
+typed AS (
+    SELECT period, 'Unauthorized discounts' AS leakage_type, unauth_amt AS amount FROM compared
     UNION ALL
-    SELECT LEFT(yr_month, 4), 'Unbilled freight', unbilled_freight_amt FROM vw_line_economics
+    SELECT period, 'Unbilled freight', unbilled_freight_amt FROM compared
     UNION ALL
-    SELECT LEFT(yr_month, 4), 'Off-tier price drift', drift_amt FROM vw_line_economics
+    SELECT period, 'Off-tier price drift', drift_amt FROM compared
     UNION ALL
-    SELECT LEFT(yr_month, 4), 'Excess rebates', excess_rebate_amt FROM vw_line_economics
+    SELECT period, 'Excess rebates', excess_rebate_amt FROM compared
 ),
 by_year AS (
     SELECT leakage_type,
-           SUM(CASE WHEN yr = '2024' THEN amount ELSE 0 END) AS leakage_2024,
-           SUM(CASE WHEN yr = '2025' THEN amount ELSE 0 END) AS leakage_2025
+           SUM(CASE WHEN period = 'previous' THEN amount ELSE 0 END) AS previous_period,
+           SUM(CASE WHEN period = 'latest' THEN amount ELSE 0 END) AS latest_period
     FROM typed
     GROUP BY leakage_type
 )
 SELECT leakage_type,
-       ROUND(leakage_2024, 0) AS leakage_2024,
-       ROUND(leakage_2025, 0) AS leakage_2025,
-       ROUND(leakage_2025 - leakage_2024, 0) AS change_amount,
-       leakage_2025 / leakage_2024 - 1 AS change_pct
+       ROUND(previous_period, 0) AS previous_period,
+       ROUND(latest_period, 0) AS latest_period,
+       ROUND(latest_period - previous_period, 0) AS change_amount,
+       latest_period / previous_period - 1 AS change_pct
 FROM by_year
-ORDER BY ABS(leakage_2025 - leakage_2024) DESC;
+ORDER BY ABS(latest_period - previous_period) DESC;
 
 -- Q4. How many accounts make up 80% of all leakage?
 -- Skills: running total with a window function, Pareto analysis
 -- Format: leakage_share=pct, accounts_needed=int, share_of_accounts=pct
--- Finding: Leakage is spread widely. It takes {{r.1.accounts_needed|int}} accounts ({{r.1.share_of_accounts|pct}} of them) to reach {{r.1.leakage_share|pct}} of the total, so fixing a short list of accounts is not enough. The pricing and billing controls need fixing.
+-- Finding: It takes {{r.1.accounts_needed|int}} accounts ({{r.1.share_of_accounts|pct}} of them) to reach {{r.1.leakage_share|pct}} of all leakage. The higher that share, the more the fix lies in pricing and billing controls and the less in a short list of accounts.
 WITH ranked AS (
     SELECT leakage_rank,
            total_leakage_amt,
@@ -84,69 +88,69 @@ JOIN ranked ON ranked.cumulative_share >= target.share
 GROUP BY target.share
 ORDER BY target.share;
 
--- Q5. Which accounts moved from low leakage in 2024 to high leakage in 2025?
+-- Q5. Which accounts moved from low leakage to high leakage in the latest period?
 -- Skills: NTILE to form quartiles, chained CTEs
--- Format: rate_2024=pct, rate_2025=pct, change_points=pct
--- Finding: {{n|int}} accounts moved from the lower half to the worst quarter. {{r.0.customer_name}} rose most, from {{r.0.rate_2024|pct}} to {{r.0.rate_2025|pct}}. All of them have price drift, which matches the cause found in Q3.
+-- Format: previous_rate=pct, latest_rate=pct, change_points=pct
+-- Finding: {{n|int}} accounts moved from the lower half to the worst quarter. {{r.0.customer_name}} rose most, from {{r.0.previous_rate|pct}} to {{r.0.latest_rate|pct}}. The last column shows whether price drift is involved.
 WITH by_year AS (
     SELECT customer_id, customer_name, tier,
-           SUM(CASE WHEN yr_month < '2025-01' THEN total_leakage_amt END)
-             / SUM(CASE WHEN yr_month < '2025-01' THEN contract_revenue END) AS rate_2024,
-           SUM(CASE WHEN yr_month >= '2025-01' THEN total_leakage_amt END)
-             / SUM(CASE WHEN yr_month >= '2025-01' THEN contract_revenue END) AS rate_2025,
+           SUM(CASE WHEN period = 'previous' THEN total_leakage_amt END)
+             / SUM(CASE WHEN period = 'previous' THEN contract_revenue END) AS previous_rate,
+           SUM(CASE WHEN period = 'latest' THEN total_leakage_amt END)
+             / SUM(CASE WHEN period = 'latest' THEN contract_revenue END) AS latest_rate,
            CASE WHEN SUM(drift_amt <> 0) > 0 THEN 'Yes' ELSE 'No' END AS has_price_drift
-    FROM vw_line_economics
+    FROM vw_line_economics v JOIN vw_compare_months m ON m.yr_month = v.yr_month
     GROUP BY customer_id, customer_name, tier
 ),
 quartiles AS (
     SELECT by_year.*,
-           NTILE(4) OVER (ORDER BY rate_2024, customer_id) AS quartile_2024,
-           NTILE(4) OVER (ORDER BY rate_2025, customer_id) AS quartile_2025
+           NTILE(4) OVER (ORDER BY previous_rate, customer_id) AS previous_quartile,
+           NTILE(4) OVER (ORDER BY latest_rate, customer_id) AS latest_quartile
     FROM by_year
-    WHERE rate_2024 IS NOT NULL AND rate_2025 IS NOT NULL      -- accounts active in both years
+    WHERE previous_rate IS NOT NULL AND latest_rate IS NOT NULL      -- accounts active in both periods
 )
-SELECT customer_id, customer_name, tier, rate_2024, rate_2025, rate_2025 - rate_2024 AS change_points, has_price_drift
+SELECT customer_id, customer_name, tier, previous_rate, latest_rate, latest_rate - previous_rate AS change_points, has_price_drift
 FROM quartiles
-WHERE quartile_2024 <= 2 AND quartile_2025 = 4
+WHERE previous_quartile <= 2 AND latest_quartile = 4
 ORDER BY change_points DESC, customer_id;
 
 -- Q6. Which reps discount most compared with colleagues selling to the same tiers, and is it getting worse?
--- Skills: window average over a partition, weighted averages, self-comparison across years
--- Format: gap_2024=pct2, gap_2025=pct2
--- Finding: {{r.0.rep_name}} and {{r.1.rep_name}} give away at least {{r.1.gap_2025|pct2}} more of their sales value than colleagues who sell to the same tiers, and both gaps widened. Comparing within tiers matters, because some reps simply have more top-tier accounts.
+-- Skills: window average over a partition, weighted averages, self-comparison across periods
+-- Format: previous_gap=pct2, latest_gap=pct2
+-- Finding: {{r.0.rep_name}} is furthest above colleagues who sell to the same tiers, giving away {{r.0.latest_gap|pct2}} more of sales value. Comparing within tiers matters, because some reps simply have more top-tier accounts.
 WITH rep_tier AS (
-    SELECT LEFT(yr_month, 4) AS yr, rep_id, rep_name, tier,
+    SELECT period, rep_id, rep_name, tier,
            SUM(gross_invoiced * discount_pct) AS discount_value,
            SUM(gross_invoiced) AS gross_value
-    FROM vw_line_economics
+    FROM vw_line_economics v JOIN vw_compare_months m ON m.yr_month = v.yr_month
     WHERE is_return = 0
-    GROUP BY yr, rep_id, rep_name, tier
+    GROUP BY period, rep_id, rep_name, tier
 ),
 expected AS (
     SELECT rep_tier.*,
-           gross_value * SUM(discount_value) OVER (PARTITION BY yr, tier)
-                       / SUM(gross_value) OVER (PARTITION BY yr, tier) AS value_at_tier_average
+           gross_value * SUM(discount_value) OVER (PARTITION BY period, tier)
+                       / SUM(gross_value) OVER (PARTITION BY period, tier) AS value_at_tier_average
     FROM rep_tier
 ),
 by_rep AS (
     SELECT rep_id, rep_name,
-           SUM(CASE WHEN yr = '2024' THEN discount_value - value_at_tier_average END)
-             / SUM(CASE WHEN yr = '2024' THEN gross_value END) AS gap_2024,
-           SUM(CASE WHEN yr = '2025' THEN discount_value - value_at_tier_average END)
-             / SUM(CASE WHEN yr = '2025' THEN gross_value END) AS gap_2025
+           SUM(CASE WHEN period = 'previous' THEN discount_value - value_at_tier_average END)
+             / SUM(CASE WHEN period = 'previous' THEN gross_value END) AS previous_gap,
+           SUM(CASE WHEN period = 'latest' THEN discount_value - value_at_tier_average END)
+             / SUM(CASE WHEN period = 'latest' THEN gross_value END) AS latest_gap
     FROM expected
     GROUP BY rep_id, rep_name
 )
-SELECT rep_id, rep_name, ROUND(gap_2024, 6) AS gap_2024, ROUND(gap_2025, 6) AS gap_2025,
-       CASE WHEN gap_2025 > gap_2024 THEN 'Worse' ELSE 'Better' END AS direction
+SELECT rep_id, rep_name, ROUND(previous_gap, 6) AS previous_gap, ROUND(latest_gap, 6) AS latest_gap,
+       CASE WHEN latest_gap > previous_gap THEN 'Worse' ELSE 'Better' END AS direction
 FROM by_rep
-WHERE gap_2025 > 0
-ORDER BY gap_2025 DESC, rep_id;
+WHERE latest_gap > 0
+ORDER BY latest_gap DESC, rep_id;
 
 -- Q7. Who is the biggest source of unauthorized discounts in each region?
 -- Skills: RANK with PARTITION BY, top-N per group
 -- Format: unauthorized=usd, share_of_region=pct, breach_rate=pct
--- Finding: {{r.0.rep_name}}, {{r.1.rep_name}} and {{r.2.rep_name}} each break their limit on over half of their discounted lines. {{last.region}} has no comparable outlier: its largest source, {{last.rep_name}}, breaks the limit on {{last.breach_rate|pct}}.
+-- Finding: {{r.0.rep_name}} is the largest source overall and breaks the limit on {{r.0.breach_rate|pct}} of discounted lines. Compare breach rates as well as amounts, because reps who sell more also have more to discount.
 WITH by_rep AS (
     SELECT r.region, v.rep_name, v.rep_level,
            SUM(v.unauth_amt) AS unauthorized,
@@ -169,7 +173,7 @@ ORDER BY unauthorized DESC;
 -- Q8. When did each drifted account slip onto the wrong price, and what has it cost since?
 -- Skills: first event per group, TIMESTAMPDIFF
 -- Format: months_drifting=int, drift_cost=usd
--- Finding: {{n|int}} accounts slipped onto a price below their contract. {{r.0.customer_name}} has cost the most, {{r.0.drift_cost|usdm}} in {{r.0.months_drifting|int}} months. No account went back to its contract price, so a monthly check of invoiced price against contract price would catch each case early.
+-- Finding: {{n|int}} accounts were invoiced below their contract price. {{r.0.customer_name}} has cost the most, {{r.0.drift_cost|usdm}} in {{r.0.months_drifting|int}} months. A monthly check of invoiced price against contract price would catch each case early.
 SELECT customer_id, customer_name, tier,
        MIN(yr_month) AS first_drift_month,
        TIMESTAMPDIFF(MONTH, STR_TO_DATE(CONCAT(MIN(yr_month), '-01'), '%Y-%m-%d'),
@@ -183,7 +187,7 @@ ORDER BY drift_cost DESC;
 -- Q9. Which products earn the thinnest margin, and does tier matter?
 -- Skills: pivot with conditional aggregation
 -- Format: platinum_margin=pct, gold_margin=pct, silver_margin=pct, all_tiers=pct
--- Finding: {{r.0.category}} has the thinnest margin in every tier, and Platinum is the thinnest tier in every category. Platinum {{r.0.category}} keeps only {{r.0.platinum_margin|pct}}, which leaves almost no room for further discounts.
+-- Finding: {{r.0.category}} has the thinnest margin overall. It keeps {{r.0.platinum_margin|pct}} on Platinum accounts and {{r.0.silver_margin|pct}} on Silver, which shows how much room each tier leaves for further discounts.
 SELECT category,
        SUM(CASE WHEN tier = 'Platinum' THEN pocket_margin END)
          / SUM(CASE WHEN tier = 'Platinum' THEN pocket_revenue END) AS platinum_margin,
@@ -199,7 +203,7 @@ ORDER BY all_tiers;
 -- Q10. How many invoice lines lose money, and why?
 -- Skills: CASE to classify rows, filtering before grouping
 -- Format: sales_lines=int, share_of_sales_lines=pct2, margin_lost=usd
--- Finding: Few sales lines lose money, and most of those are avoidable: {{r.0.sales_lines|int}} would have been profitable without leakage. The other {{r.1.sales_lines|int}} were priced too low even within the rules.
+-- Finding: The most common case is "{{r.0.reason}}", with {{r.0.sales_lines|int}} sales lines. Losses in the "Profitable without leakage" group are avoidable.
 SELECT CASE WHEN pocket_margin + total_leakage_amt >= 0 THEN 'Profitable without leakage'
             ELSE 'Loses money even without leakage' END AS reason,
        COUNT(*) AS sales_lines,
@@ -213,7 +217,7 @@ ORDER BY sales_lines DESC;
 -- Q11. Which accounts have stopped buying, and how much revenue went with them?
 -- Skills: customer recency, HAVING, correlated subquery
 -- Format: accounts_lost=int, share_of_tier=pct, monthly_revenue_lost=usd
--- Finding: {{r.0.tier}} lost the largest share of its accounts ({{r.0.share_of_tier|pct}}) and the most revenue. With so few accounts per tier this is a reason to look closer, not proof that {{r.0.tier}} customers are less loyal.
+-- Finding: {{r.0.tier}} accounts for the most lost revenue: {{r.0.share_of_tier|pct}} of its accounts stopped buying. With few accounts per tier, this is a reason to look closer, not proof that one tier is less loyal.
 WITH activity AS (
     SELECT v.customer_id, v.customer_name, v.tier,
            MAX(d.full_date) AS last_order,
@@ -236,7 +240,7 @@ ORDER BY monthly_revenue_lost DESC;
 -- Q12. Where is freight going unbilled?
 -- Skills: counting rows that meet a condition, handling unknown values
 -- Format: billable_lines=int, lines_underbilled=int, underbilled_rate=pct, unbilled_freight=usd
--- Finding: Every region underbills about the same share of lines ({{last.underbilled_rate|pct}} to {{r.0.underbilled_rate|pct}}). {{r.0.region}} loses most mainly because it ships more. That points to a gap in the billing process, not to one region.
+-- Finding: {{r.0.region}} has the most unbilled freight. Compare the rates before acting: if they are similar everywhere, the gap is in the billing process; if one region stands out, start there.
 SELECT region,
        SUM(freight_known) AS billable_lines,
        SUM(unbilled_freight_amt > 0) AS lines_underbilled,

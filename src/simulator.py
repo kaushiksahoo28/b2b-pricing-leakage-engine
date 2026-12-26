@@ -6,7 +6,7 @@ Assumptions, chosen to be cautious:
   * Every recovered dollar, including rebates and freight, feels like a price increase to the customer.
   * A line's new volume = old volume x (1 + increase) ^ elasticity.
   * An account lost to churn is lost for the whole period, not from the date it leaves.
-Amounts cover the full 24 months of data.
+Amounts cover the whole period in the data.
 """
 import numpy as np
 import pandas as pd
@@ -132,7 +132,7 @@ def main() -> None:
     totals = totals.sort_values(["recovery_rate", "order"]).drop(columns="order")
     totals["net_per_year"] = totals.net_recoverable / (lines.yr_month.nunique() / 12)
     totals["kept"] = totals.net_recoverable / totals.gross_recovered
-    show("NET RECOVERABLE MARGIN, 24 months", totals, money=[*money, "net_per_year"], pct=["recovery_rate", "kept"])
+    show(f"NET RECOVERABLE MARGIN, {lines.yr_month.nunique()} months", totals, money=[*money, "net_per_year"], pct=["recovery_rate", "kept"])
 
     full = sim[(sim.scenario == "base") & (sim.recovery_rate == 1)]
     show("BASE CASE AT 100% RECOVERY, BY TIER", full.groupby("tier")[money].sum().reset_index(), money=money)

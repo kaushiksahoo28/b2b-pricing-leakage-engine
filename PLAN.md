@@ -163,6 +163,7 @@ b2b-pricing-leakage-engine/
 ├── sql/
 │   ├── 01_schema.sql   02_data_quality.sql   03_analytical_views.sql
 │   ├── 04_business_questions.sql 12 analyst questions (added after Milestone 5)
+│   ├── load_calendar.sql         dim_date from the dates in the data; run by load_mysql.py
 │   └── transform_fact.sql        staging to fact; run by load_mysql.py
 ├── docs/
 │   ├── KPI_SPEC.template.md      definitions, DAX, Tableau equivalents

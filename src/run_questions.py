@@ -55,14 +55,22 @@ def build_document(answered: list[tuple[Question, list[dict]]]) -> str:
     parts = [INTRO.format(count=len(answered))]
     parts += [f"{q.number}. [{q.title}](#q{q.number})" for q, _ in answered]
     for q, rows in answered:
-        finding = render(q.finding, {"r": rows, "last": rows[-1], "n": len(rows)})
+        finding = _finding(q, rows)
         parts += [f'\n<a id="q{q.number}"></a>\n\n## Q{q.number}. {q.title}\n\n**Finding:** {finding}\n',
                   _table(rows, q.formats),
                   f"\n<details>\n<summary>Show the query ({q.skills})</summary>\n\n```sql\n{q.sql};\n```\n\n</details>"]
     return "\n".join(parts) + "\n"
 
 
+def _finding(q: Question, rows: list[dict]) -> str:
+    if not rows:
+        return "Nothing in the data matches this question."
+    return render(q.finding, {"r": rows, "last": rows[-1], "n": len(rows)})
+
+
 def _table(rows: list[dict], formats: dict[str, str]) -> str:
+    if not rows:
+        return "_No rows._"
     columns = list(rows[0])
     header = "| " + " | ".join(c.replace("_", " ").capitalize() for c in columns) + " |"
     align = "|" + "|".join("---:" if c in formats else "---" for c in columns) + "|"
@@ -85,7 +93,7 @@ def main() -> None:
     DOC.write_text(build_document(answered), encoding="utf-8", newline="\n")
     for q, rows in answered:
         print(f"Q{q.number}. {q.title}\n    "
-              + render(q.finding, {"r": rows, "last": rows[-1], "n": len(rows)}) + "\n")
+              + _finding(q, rows) + "\n")
     print(f"Wrote {DOC.relative_to(ROOT).as_posix()}")
 
 

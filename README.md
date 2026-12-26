@@ -18,7 +18,7 @@ Across 55,173 invoice lines, 150 accounts and 24 months (January 2024 to Decembe
 
 - **$4.94M leaked**, equal to 2.1% of contract revenue.
 - **$3.01M is worth recovering** once lost volume and lost customers are counted. The range is $2.09M to $3.24M.
-- **Leakage is rising**, from 1.8% of contract revenue in 2024 to 2.4% in 2025. Price drift is the cause: it grew from $158K to $806K, while every other type fell.
+- **Leakage is rising**: 1.8% of contract revenue in the 12 months to December 2024, and 2.4% in the 12 months to December 2025. The biggest change is in off-tier price drift, which went from $158K to $806K.
 - **4 of 16 sales reps** account for 56.4% of unauthorized discounts.
 
 | Source of leakage | Amount | Share | Accounts affected |
@@ -111,6 +111,16 @@ pytest -v
 Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached.
 
 **5. Open the dashboard** (optional, Windows only). Open `dashboard/PricingLeakage.pbip` in Power BI Desktop. Under Transform data > Edit parameters, set `DataFolder` to the full path of your `data/processed` folder, ending in a backslash. Then click Refresh.
+
+### Use your own data
+
+Put four CSV files in `data/raw/` with the same names and columns as the generated ones, skip `generate_data.py` and `reconcile.py`, and run the rest. The full column list is `REQUIRED_COLUMNS` in [`src/load_mysql.py`](src/load_mysql.py).
+
+- **Any period works.** The calendar and the year-on-year comparison follow the dates in the data.
+- **Minimum size** is `MIN_INVOICE_LINES` in `.env`. It guards against half-exported files.
+- **Tiers** must be Platinum, Gold or Silver, and rep levels Rep, Senior or Manager. Discounts, rebates and limits come from your files.
+- **The recovery estimate needs enough history** to see accounts leave. If there are too few, `export_bi.py` says so and stops. The SQL results still work.
+- **Dashboard captions** were written for the sample data. The figures refresh, but check the titles.
 
 **Optional: a memo drafted by a language model.** Set `ANTHROPIC_API_KEY` in `.env` and leave out `--dry-run`. This calls a paid API and sends only the JSON summaries, never invoice rows.
 

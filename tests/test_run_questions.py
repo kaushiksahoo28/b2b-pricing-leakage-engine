@@ -33,30 +33,19 @@ def test_totals_agree_with_the_kpi_view(results, conn):
     from db import query
     total = float(query(conn, "SELECT total_leakage_amt FROM vw_leakage_kpis").iloc[0, 0])
     assert sum(r["leakage"] for r in results[2]) == pytest.approx(total, abs=15)       # rows are rounded to $1
-    assert sum(r["leakage_2024"] + r["leakage_2025"] for r in results[3]) == pytest.approx(total, abs=10)
+    assert sum(r["previous_period"] + r["latest_period"] for r in results[3]) == pytest.approx(total, abs=10)
     assert -sum(r["amount"] for r in results[1] if r["step_type"] == "LEAKAGE") == pytest.approx(total, abs=5)
 
 
-def test_the_words_in_each_finding_are_true(results):
+def test_rows_are_in_the_order_the_findings_rely_on(results):
     r = results
-    assert r[2][-1]["leakage_rate"] > r[2][0]["leakage_rate"]                          # getting worse
-    assert r[3][0]["change_amount"] > 0 and all(x["change_amount"] < 0 for x in r[3][1:])
-    assert r[3][0]["leakage_2024"] + r[3][0]["leakage_2025"] < max(
-        x["leakage_2024"] + x["leakage_2025"] for x in r[3])                           # not the largest type
-    assert r[4][1]["share_of_accounts"] > 0.5
-    assert all(x["has_price_drift"] == "Yes" for x in r[5])
-    assert all(x["direction"] == "Worse" for x in r[6][:2])
-    assert all(x["breach_rate"] > 0.5 for x in r[7][:3]) and r[7][3]["breach_rate"] < 0.5
-    assert all(x["months_drifting"] >= 6 for x in r[8])
-    tiers = ("platinum_margin", "gold_margin", "silver_margin")
-    assert all(r[9][0][t] == min(x[t] for x in r[9]) for t in tiers)
-    assert all(x["platinum_margin"] == min(x[t] for t in tiers) for x in r[9])
-    assert r[10][0]["reason"] == "Profitable without leakage" and r[10][0]["sales_lines"] > r[10][1]["sales_lines"]
-    assert r[11][0]["share_of_tier"] == max(x["share_of_tier"] for x in r[11])
-    rates = [x["underbilled_rate"] for x in r[12]]
-    assert max(rates) - min(rates) < 0.02
-    assert (rates[0], rates[-1]) == (max(rates), min(rates))                           # the range quoted in Q12
-    assert r[12][0]["billable_lines"] == max(x["billable_lines"] for x in r[12])
+    assert [x["yr_month"] for x in r[2]] == sorted(x["yr_month"] for x in r[2])
+    assert abs(r[3][0]["change_amount"]) == max(abs(x["change_amount"]) for x in r[3])
+    assert r[4][1]["leakage_share"] == 0.8
+    for number, column in ((5, "change_points"), (6, "latest_gap"), (7, "unauthorized"), (8, "drift_cost"),
+                           (10, "sales_lines"), (11, "monthly_revenue_lost"), (12, "unbilled_freight")):
+        assert r[number][0][column] == max(x[column] for x in r[number]), number
+    assert r[9][0]["all_tiers"] == min(x["all_tiers"] for x in r[9])
 
 
 def test_no_drifted_account_returned_to_contract_price(conn, counts):

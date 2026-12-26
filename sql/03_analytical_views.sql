@@ -202,3 +202,18 @@ SELECT t.invoice_lines, t.list_revenue, t.contract_revenue, t.net_invoice_revenu
        (SELECT cumulative_share FROM vw_leakage_by_account WHERE leakage_rank = 10) AS top10_account_share,
        ROUND(top_reps.amt / t.total_leakage_amt, 6) AS top3_rep_share
 FROM t CROSS JOIN top_reps;
+
+-- ---------- Months to compare ----------
+-- The latest 12 months against the 12 before them. With less than two years of data, the period
+-- is split into two equal halves (an odd month at the start is left out).
+
+CREATE OR REPLACE VIEW vw_compare_months AS
+WITH months AS (
+    SELECT yr_month,
+           ROW_NUMBER() OVER (ORDER BY yr_month DESC) AS months_back,
+           LEAST(12, FLOOR(COUNT(*) OVER () / 2)) AS period_length
+    FROM (SELECT DISTINCT yr_month FROM vw_line_economics) m
+)
+SELECT yr_month, CASE WHEN months_back <= period_length THEN 'latest' ELSE 'previous' END AS period
+FROM months
+WHERE months_back <= 2 * period_length;

@@ -18,7 +18,7 @@ Across {{kpis.invoice_lines|int}} invoice lines, {{kpis.accounts|int}} accounts 
 
 - **{{kpis.total_leakage_amt|usdm}} leaked**, equal to {{kpis.leakage_rate|pct}} of contract revenue.
 - **{{recovery.scenarios.base.r100.net|usdm}} is worth recovering** once lost volume and lost customers are counted. The range is {{recovery.scenarios.pessimistic.r100.net|usdm}} to {{recovery.scenarios.optimistic.r100.net|usdm}}.
-- **Leakage is rising**, from {{leakage.by_year.2024.rate|pct}} of contract revenue in 2024 to {{leakage.by_year.2025.rate|pct}} in 2025. Price drift is the cause: it grew from {{leakage.by_year.2024.price_drift|usdm}} to {{leakage.by_year.2025.price_drift|usdm}}, while every other type fell.
+- **Leakage is {{leakage.trend.direction}}**: {{leakage.trend.previous_rate|pct}} of contract revenue in the {{leakage.trend.months|int}} months to {{leakage.trend.previous_end}}, and {{leakage.trend.latest_rate|pct}} in the {{leakage.trend.months|int}} months to {{leakage.trend.latest_end}}. The biggest change is in {{leakage.trend.driver}}, which went from {{leakage.trend.previous_driver_amount|usdm}} to {{leakage.trend.latest_driver_amount|usdm}}.
 - **{{leakage.top_unauthorized_reps.count|int}} of {{leakage.top_unauthorized_reps.total_reps|int}} sales reps** account for {{leakage.top_unauthorized_reps.share|pct}} of unauthorized discounts.
 
 | Source of leakage | Amount | Share | Accounts affected |
@@ -111,6 +111,16 @@ pytest -v
 Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached.
 
 **5. Open the dashboard** (optional, Windows only). Open `dashboard/PricingLeakage.pbip` in Power BI Desktop. Under Transform data > Edit parameters, set `DataFolder` to the full path of your `data/processed` folder, ending in a backslash. Then click Refresh.
+
+### Use your own data
+
+Put four CSV files in `data/raw/` with the same names and columns as the generated ones, skip `generate_data.py` and `reconcile.py`, and run the rest. The full column list is `REQUIRED_COLUMNS` in [`src/load_mysql.py`](src/load_mysql.py).
+
+- **Any period works.** The calendar and the year-on-year comparison follow the dates in the data.
+- **Minimum size** is `MIN_INVOICE_LINES` in `.env`. It guards against half-exported files.
+- **Tiers** must be Platinum, Gold or Silver, and rep levels Rep, Senior or Manager. Discounts, rebates and limits come from your files.
+- **The recovery estimate needs enough history** to see accounts leave. If there are too few, `export_bi.py` says so and stops. The SQL results still work.
+- **Dashboard captions** were written for the sample data. The figures refresh, but check the titles.
 
 **Optional: a memo drafted by a language model.** Set `ANTHROPIC_API_KEY` in `.env` and leave out `--dry-run`. This calls a paid API and sends only the JSON summaries, never invoice rows.
 

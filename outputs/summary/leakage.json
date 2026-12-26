@@ -73,17 +73,16 @@
       "rate": 0.022575
     }
   },
-  "by_year": {
-    "2024": {
-      "amount": 2282399.88,
-      "rate": 0.018325,
-      "price_drift": 158158.3
-    },
-    "2025": {
-      "amount": 2656384.67,
-      "rate": 0.023736,
-      "price_drift": 805931.24
-    }
+  "trend": {
+    "direction": "rising",
+    "months": 12,
+    "driver": "off-tier price drift",
+    "previous_end": "December 2024",
+    "previous_rate": 0.018325,
+    "previous_driver_amount": 158158.3,
+    "latest_end": "December 2025",
+    "latest_rate": 0.023736,
+    "latest_driver_amount": 805931.24
   },
   "top_accounts_count": 10,
   "top_accounts": [

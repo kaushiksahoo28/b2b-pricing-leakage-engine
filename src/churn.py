@@ -14,6 +14,7 @@ from config import CFG
 
 FEATURES = ["price_rise", "tenure_years"]
 N_BOOT = 1_000
+MIN_LOST_ACCOUNTS = 10   # with fewer, the resamples swing too wildly to mean anything
 QUIET_MONTHS = 3        # an account with no purchase for this long at the end of the data has churned
 
 
@@ -62,11 +63,17 @@ def build_panel(lines: pd.DataFrame) -> pd.DataFrame:
     lost = last_sale[last_sale <= end - pd.DateOffset(months=QUIET_MONTHS)]
     onboard = sales.groupby("customer_id").onboard_date.first()
     panel["tenure_years"] = (panel.quarter.dt.start_time - panel.customer_id.map(onboard)).dt.days / 365.25
-    panel["churned"] = panel.quarter == panel.customer_id.map(lost.dt.to_period("Q"))
+    last_quarter = lost.dt.to_period("Q").to_dict()
+    panel["churned"] = [last_quarter.get(c) == q for c, q in zip(panel.customer_id, panel.quarter)]
     return panel[panel.quarter < quarter.max()].reset_index(drop=True)
 
 
 def fit_churn(panel: pd.DataFrame, n_boot: int = N_BOOT, seed: int = CFG.seed) -> ChurnModel:
+    lost = int(panel.churned.sum())
+    if lost < MIN_LOST_ACCOUNTS:
+        raise SystemExit(f"The recovery estimate needs at least {MIN_LOST_ACCOUNTS} accounts that stopped buying; this "
+                         f"data has {lost}. Use a longer period or more accounts. The leakage results do not depend on "
+                         "this: see load_mysql.py and run_questions.py.")
     x = sm.add_constant(panel[FEATURES].to_numpy(float))
     y = panel.churned.to_numpy(float)
     account = panel.groupby("customer_id").ngroup().to_numpy()

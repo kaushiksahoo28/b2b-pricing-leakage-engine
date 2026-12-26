@@ -45,6 +45,7 @@ TABLES = {
     "margin_waterfall": "SELECT * FROM vw_margin_waterfall ORDER BY yr_month, tier, region, step_no",
     "discount_variance": "SELECT * FROM vw_discount_variance ORDER BY rep_key, tier",
 }
+STEADY = 0.0005          # a change in the leakage rate below 0.05 percentage points is not called a trend
 LEAK_TYPES = {"unauth_amt": ("unauthorized_discount", "Unauthorized discounts"),
               "unbilled_freight_amt": ("unbilled_freight", "Unbilled freight"),
               "drift_amt": ("price_drift", "Off-tier price drift"),
@@ -105,7 +106,7 @@ def _kpis(conn, lines) -> dict:
 
 
 def _leakage(conn) -> dict:
-    df = query(conn, f"""SELECT customer_id, rep_id, tier, is_return, LEFT(yr_month, 4) AS yr, contract_revenue, total_leakage_amt,
+    df = query(conn, f"""SELECT customer_id, rep_id, tier, is_return, yr_month, contract_revenue, total_leakage_amt,
                                 {', '.join(LEAK_TYPES)} FROM vw_line_economics""")
     amounts = ["contract_revenue", "total_leakage_amt", *LEAK_TYPES]
     df[amounts] = df[amounts].astype(float)
@@ -115,7 +116,6 @@ def _leakage(conn) -> dict:
         hit = df[(df[column] != 0) & (df.is_return == 0)]
         by_type[key] = {"name": name, "amount": _money(df[column].sum()), "share": _ratio(df[column].sum() / total),
                         "sales_lines": len(hit), "accounts": int(hit.customer_id.nunique())}
-    years = df.groupby("yr")[["total_leakage_amt", "contract_revenue", "drift_amt"]].sum()
     tiers = df.groupby("tier")[["total_leakage_amt", "contract_revenue"]].sum()
     accounts = query(conn, "SELECT * FROM vw_leakage_by_account WHERE leakage_rank <= 10 ORDER BY leakage_rank")
     reps = _reps(conn)
@@ -125,9 +125,7 @@ def _leakage(conn) -> dict:
         "ranked": sorted(by_type.values(), key=lambda t: -t["amount"]),
         "by_tier": {tier: {"amount": _money(r.total_leakage_amt),
                            "rate": _ratio(r.total_leakage_amt / r.contract_revenue)} for tier, r in tiers.iterrows()},
-        "by_year": {year: {"amount": _money(y.total_leakage_amt),
-                           "rate": _ratio(y.total_leakage_amt / y.contract_revenue),
-                           "price_drift": _money(y.drift_amt)} for year, y in years.iterrows()},
+        "trend": _trend(df, query(conn, "SELECT yr_month, period FROM vw_compare_months")),
         "top_accounts_count": len(accounts),
         "top_accounts": [{"customer_id": a.customer_id, "name": a.customer_name, "tier": a.tier, "region": a.region,
                           "amount": _money(a.total_leakage_amt), "leakage_rate": _ratio(a.leakage_rate)}
@@ -140,6 +138,24 @@ def _leakage(conn) -> dict:
                       "amount": _money(r.unauth_amt), "breach_rate": _ratio(r.breach_rate)}
                      for r in top_unauth.itertuples()]},
     }
+
+
+def _trend(df: pd.DataFrame, months: pd.DataFrame) -> dict:
+    """The latest period against the one before it, with the words the README needs."""
+    if months.empty:
+        raise SystemExit("At least two months of invoices are needed to show a trend.")
+    sums = df.merge(months, on="yr_month").groupby("period")[["contract_revenue", "total_leakage_amt", *LEAK_TYPES]].sum()
+    rate = sums.total_leakage_amt / sums.contract_revenue
+    change = rate["latest"] - rate["previous"]
+    types = sums[list(LEAK_TYPES)]
+    driver = (types.loc["latest"] - types.loc["previous"]).abs().idxmax()
+    end = months.groupby("period").yr_month.max()
+    result = {"direction": "steady" if abs(change) < STEADY else "rising" if change > 0 else "falling",
+              "months": int((months.period == "latest").sum()), "driver": LEAK_TYPES[driver][1].lower()}
+    for period in ("previous", "latest"):
+        result |= {f"{period}_end": pd.Timestamp(end[period] + "-01").strftime("%B %Y"),
+                   f"{period}_rate": _ratio(rate[period]), f"{period}_driver_amount": _money(types.loc[period, driver])}
+    return result
 
 
 def _reps(conn) -> pd.DataFrame:

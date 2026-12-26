@@ -101,13 +101,18 @@ WHERE r.is_return = 1
 UNION ALL
 SELECT 'rebate_before_invoice', 'ERROR', COUNT(*) FROM fact_invoices WHERE rebate_date_key < invoice_date_key
 UNION ALL
+-- Looks between the first and the last invoice, whatever period the data covers.
 SELECT 'month_without_sales', 'ERROR', COUNT(*)
 FROM (SELECT d.yr_month
-      FROM dim_date d LEFT JOIN fact_invoices f ON f.invoice_date_key = d.date_key AND f.is_return = 0
-      WHERE d.`year` IN (2024, 2025)
+      FROM dim_date d
+      JOIN (SELECT MIN(invoice_date_key) AS first_key, MAX(invoice_date_key) AS last_key FROM fact_invoices) span
+        ON d.date_key BETWEEN span.first_key AND span.last_key
+      LEFT JOIN fact_invoices f ON f.invoice_date_key = d.date_key AND f.is_return = 0
       GROUP BY d.yr_month HAVING COUNT(f.invoice_line_key) = 0) empty_months
 UNION ALL
-SELECT 'too_few_rows', 'ERROR', GREATEST(50000 - COUNT(*), 0) FROM fact_invoices
+-- A half-exported file loads cleanly but gives wrong totals. The minimum is MIN_INVOICE_LINES in .env.
+SELECT 'too_few_rows', 'ERROR',
+       GREATEST((SELECT value FROM dq_settings WHERE setting = 'min_invoice_lines') - COUNT(*), 0) FROM fact_invoices
 UNION ALL
 -- Reports the unknown lines only when they exceed 5% of the lines that should be billed freight.
 SELECT 'freight_coverage_below_95pct', 'WARN',

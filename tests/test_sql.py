@@ -143,7 +143,7 @@ FAULTS = {
                              WHERE s.customer_key = f.customer_key AND s.product_key = p.product_key)
             WHERE f.is_return = 1 GROUP BY f.invoice_line_key LIMIT 1) x USING (invoice_line_key)
         SET r.product_key = x.never_bought""",
-    "month_without_sales": "DELETE FROM fact_invoices WHERE invoice_date_key BETWEEN 20251201 AND 20251231",
+    "month_without_sales": "DELETE FROM fact_invoices WHERE invoice_date_key BETWEEN 20250601 AND 20250630",
     "too_few_rows": "DELETE FROM fact_invoices WHERE invoice_line_key % 5 = 0 AND is_return = 0",
 }
 
@@ -159,8 +159,8 @@ def test_each_fact_check_catches_its_own_fault(conn, counts, check):
         conn.rollback()
         with conn.cursor() as cur:
             cur.execute("SET FOREIGN_KEY_CHECKS = 1")
-    # Deleting a fifth of all sales also removes the sale behind some returns.
-    allowed = {"too_few_rows", "return_without_sale"} if check == "too_few_rows" else {check}
+    # Deleting sales also removes the sale behind some returns.
+    allowed = {check, "return_without_sale"} if check in ("too_few_rows", "month_without_sales") else {check}
     assert check in failed and failed <= allowed
 
 

@@ -80,16 +80,7 @@ CREATE TABLE IF NOT EXISTS dim_date (
     is_month_end TINYINT     NOT NULL
 );
 
--- Runs to March 2026 because rebates post up to 90 days after the last invoice.
-INSERT IGNORE INTO dim_date
-WITH RECURSIVE days AS (
-    SELECT DATE '2024-01-01' AS d
-    UNION ALL
-    SELECT d + INTERVAL 1 DAY FROM days WHERE d < DATE '2026-03-31'
-)
-SELECT CAST(DATE_FORMAT(d, '%Y%m%d') AS UNSIGNED), d, YEAR(d), QUARTER(d), MONTH(d),
-       MONTHNAME(d), DATE_FORMAT(d, '%Y-%m'), d = LAST_DAY(d)
-FROM days;
+-- Filled by load_calendar.sql from the dates in the data.
 
 -- ---------- Fact: one row per invoice line ----------
 
@@ -128,21 +119,29 @@ CREATE TABLE IF NOT EXISTS fact_invoices (
 -- Each source format has its own separator and field widths, so none is ambiguous.
 -- A date that fits no format, or is not a real calendar day, gets a NULL key.
 
+CREATE OR REPLACE VIEW vw_stg_days AS
+SELECT load_id,
+       CASE
+           WHEN invoice_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'    THEN STR_TO_DATE(invoice_date, '%Y-%m-%d')
+           WHEN invoice_date REGEXP '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'    THEN STR_TO_DATE(invoice_date, '%d/%m/%Y')
+           WHEN invoice_date REGEXP '^[0-9]{2}-[0-9]{2}-[0-9]{4}$'    THEN STR_TO_DATE(invoice_date, '%m-%d-%Y')
+           WHEN invoice_date REGEXP '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN STR_TO_DATE(invoice_date, '%d-%b-%Y')
+       END AS invoice_day,
+       CASE
+           WHEN rebate_posted_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+               THEN STR_TO_DATE(rebate_posted_date, '%Y-%m-%d')
+       END AS rebate_day
+FROM stg_invoices;
+
 CREATE OR REPLACE VIEW vw_stg_dates AS
 SELECT p.load_id, i.date_key AS invoice_date_key, r.date_key AS rebate_date_key
-FROM (
-    SELECT load_id,
-           CASE
-               WHEN invoice_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'    THEN STR_TO_DATE(invoice_date, '%Y-%m-%d')
-               WHEN invoice_date REGEXP '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'    THEN STR_TO_DATE(invoice_date, '%d/%m/%Y')
-               WHEN invoice_date REGEXP '^[0-9]{2}-[0-9]{2}-[0-9]{4}$'    THEN STR_TO_DATE(invoice_date, '%m-%d-%Y')
-               WHEN invoice_date REGEXP '^[0-9]{2}-[A-Za-z]{3}-[0-9]{4}$' THEN STR_TO_DATE(invoice_date, '%d-%b-%Y')
-           END AS invoice_day,
-           CASE
-               WHEN rebate_posted_date REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-                   THEN STR_TO_DATE(rebate_posted_date, '%Y-%m-%d')
-           END AS rebate_day
-    FROM stg_invoices
-) p
+FROM vw_stg_days p
 LEFT JOIN dim_date i ON i.full_date = p.invoice_day
 LEFT JOIN dim_date r ON r.full_date = p.rebate_day;
+
+-- ---------- Settings used by the data quality checks ----------
+
+CREATE TABLE IF NOT EXISTS dq_settings (
+    setting VARCHAR(40) NOT NULL PRIMARY KEY,
+    value   INT         NOT NULL
+);

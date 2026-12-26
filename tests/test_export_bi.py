@@ -131,16 +131,15 @@ def test_accounts_above_the_price_limit_can_be_rebuilt_from_the_fact_csv(star, s
     assert g["accounts_above_limit_at_full_recovery"] == above.sum() > 0
 
 
-def test_leakage_by_year_can_be_rebuilt_and_is_rising(star, summaries):
-    by_year = summaries["leakage"]["by_year"]
-    year = (star.invoice_date_key // 10_000).astype(str)
+def test_trend_can_be_rebuilt_from_the_fact_csv(star, summaries):
+    trend = summaries["leakage"]["trend"]
+    year = star.invoice_date_key // 10_000          # the sample data covers two whole calendar years
     sums = star.groupby(year)[["total_leakage_amt", "contract_revenue", "drift_amt"]].sum()
-    assert set(by_year) == set(sums.index) == {"2024", "2025"}
-    for y, row in sums.iterrows():
-        assert by_year[y]["amount"] == pytest.approx(row.total_leakage_amt, abs=0.01)
-        assert by_year[y]["rate"] == pytest.approx(row.total_leakage_amt / row.contract_revenue, abs=2e-6)
-        assert by_year[y]["price_drift"] == pytest.approx(row.drift_amt, abs=0.01)
-    assert by_year["2025"]["rate"] > by_year["2024"]["rate"]          # the README says it is rising
+    rate = sums.total_leakage_amt / sums.contract_revenue
+    assert trend["direction"] == "rising" and trend["months"] == 12 and trend["driver"] == "off-tier price drift"
+    assert [trend["previous_rate"], trend["latest_rate"]] == pytest.approx(rate.tolist(), abs=2e-6)
+    assert [trend["previous_driver_amount"], trend["latest_driver_amount"]] == \
+        pytest.approx(sums.drift_amt.tolist(), abs=0.01)
 
 
 def test_power_bi_script_has_every_measure_in_the_spec():

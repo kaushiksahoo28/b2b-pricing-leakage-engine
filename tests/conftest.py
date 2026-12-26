@@ -1,5 +1,6 @@
 """Shared fixtures: the generated dataset, loaded into a throwaway MySQL database."""
 import os
+from contextlib import contextmanager
 
 import pytest
 
@@ -8,6 +9,7 @@ from generate_data import build_dataset, write_dataset
 from load_mysql import load_all
 
 # This database is dropped and recreated. Set TEST_DB_SUFFIX to run test files in parallel.
+os.environ["MIN_INVOICE_LINES"] = "50000"      # what the generated dataset must reach
 TEST_DB = "pricing_leakage_test" + os.getenv("TEST_DB_SUFFIX", "")
 
 
@@ -23,21 +25,31 @@ def dirs(tmp_path_factory):
     return root / "raw", root / "truth"
 
 
-@pytest.fixture(scope="session")
-def conn():
+@contextmanager
+def scratch_database(suffix: str = ""):
+    """An empty database that is dropped afterwards."""
+    name = TEST_DB + (f"_{suffix}" if suffix else "")
     try:
-        connection = get_connection(database=TEST_DB)
+        connection = get_connection(database=name)
     except SystemExit as err:
         pytest.skip(str(err))
     with connection.cursor() as cur:            # always start from an empty database
-        cur.execute(f"DROP DATABASE {TEST_DB}")
-        cur.execute(f"CREATE DATABASE {TEST_DB}")
-        cur.execute(f"USE {TEST_DB}")
-    yield connection
-    connection.rollback()
-    with connection.cursor() as cur:
-        cur.execute(f"DROP DATABASE {TEST_DB}")
-    connection.close()
+        cur.execute(f"DROP DATABASE {name}")
+        cur.execute(f"CREATE DATABASE {name}")
+        cur.execute(f"USE {name}")
+    try:
+        yield connection
+    finally:
+        connection.rollback()
+        with connection.cursor() as cur:
+            cur.execute(f"DROP DATABASE {name}")
+        connection.close()
+
+
+@pytest.fixture(scope="session")
+def conn():
+    with scratch_database() as connection:
+        yield connection
 
 
 @pytest.fixture(scope="session")

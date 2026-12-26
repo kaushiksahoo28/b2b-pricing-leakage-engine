@@ -2,6 +2,7 @@
 
 Run from the repo root:  python src/load_mysql.py
 """
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -12,6 +13,16 @@ from db import SQL_DIR, get_connection, query, run_sql_file
 
 BATCH = 5_000
 DIMENSIONS = {"dim_customer": "customers.csv", "dim_product": "products.csv", "dim_rep": "reps.csv"}
+REQUIRED_COLUMNS = {
+    "customers.csv": ["customer_id", "customer_name", "industry", "region", "tier", "contract_discount_pct",
+                      "contract_rebate_pct", "freight_terms", "onboard_date"],
+    "products.csv": ["sku", "product_name", "category", "current_list_price", "current_unit_cost"],
+    "reps.csv": ["rep_id", "rep_name", "region", "rep_level", "max_discount_pct"],
+    "invoices_raw.csv": ["invoice_no", "line_no", "invoice_date", "customer_id", "sku", "rep_id", "quantity",
+                         "list_price", "unit_cost", "invoiced_unit_price", "discount_pct", "approval_code",
+                         "net_amount", "freight_cost", "freight_billed", "rebate_amount", "rebate_posted_date"],
+}
+DEFAULT_MIN_LINES = 1_000
 LOADED_TABLES = ["stg_invoices", *DIMENSIONS, "dim_date", "fact_invoices"]
 
 
@@ -29,15 +40,19 @@ def load_all(conn, raw_dir: Path) -> dict[str, int]:
     Dimensions and fact are replaced in one transaction, so if a check fails
     the last good load stays in place.
     """
+    raw = {name: _read(raw_dir / name) for name in REQUIRED_COLUMNS}
+    min_lines = _min_invoice_lines()
     # Table and view definitions first: MySQL commits implicitly after each one.
     for name in ("01_schema.sql", "02_data_quality.sql", "03_analytical_views.sql"):
         run_sql_file(conn, SQL_DIR / name)
-    raw = {name: _read(raw_dir / name) for name in ("invoices_raw.csv", *DIMENSIONS.values())}
     _load_staging(conn, raw["invoices_raw.csv"])
 
     checks = []
     try:
         _load_dimensions(conn, raw)
+        with conn.cursor() as cur:
+            cur.execute("REPLACE INTO dq_settings VALUES ('min_invoice_lines', %s)", (min_lines,))
+        run_sql_file(conn, SQL_DIR / "load_calendar.sql")
         checks.append(run_dq_checks(conn, "staging", record=False))
         run_sql_file(conn, SQL_DIR / "transform_fact.sql")
         checks.append(run_dq_checks(conn, "fact", record=False))
@@ -107,7 +122,7 @@ def _load_staging(conn, invoices: pd.DataFrame) -> None:
 
 def _load_dimensions(conn, raw: dict[str, pd.DataFrame]) -> None:
     with conn.cursor() as cur:
-        for table in ("fact_invoices", *DIMENSIONS):      # fact first: it references the dimensions
+        for table in ("fact_invoices", *DIMENSIONS, "dim_date"):      # fact first: it references the dimensions
             cur.execute(f"DELETE FROM {table}")
     for table, name in DIMENSIONS.items():
         _insert(conn, table, raw[name], key=table.replace("dim_", "") + "_key")
@@ -116,7 +131,22 @@ def _load_dimensions(conn, raw: dict[str, pd.DataFrame]) -> None:
 def _read(path: Path) -> pd.DataFrame:
     if not path.exists():
         raise SystemExit(f"Missing {path}. Run: python src/generate_data.py")
-    return pd.read_csv(path, dtype=str, keep_default_na=False)
+    df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    needed = REQUIRED_COLUMNS[path.name]
+    missing = [c for c in needed if c not in df]
+    if missing:
+        extra = [c for c in df if c not in needed]
+        raise SystemExit(f"{path.name} is missing: {', '.join(missing)}."
+                         + (f" It has these columns that are not used: {', '.join(extra)}." if extra else "")
+                         + " Rename or add the columns, then try again.")
+    return df[needed]
+
+
+def _min_invoice_lines() -> int:
+    text = os.getenv("MIN_INVOICE_LINES") or str(DEFAULT_MIN_LINES)
+    if not text.isdigit() or int(text) < 1:
+        raise SystemExit(f"MIN_INVOICE_LINES in .env must be a whole number of 1 or more, not {text!r}.")
+    return int(text)
 
 
 def _insert(conn, table: str, df: pd.DataFrame, key: str) -> None:
