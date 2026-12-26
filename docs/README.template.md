@@ -70,7 +70,7 @@ flowchart LR
 | [`sql/`](sql/) | Schema, cleaning, data quality checks, views and business questions |
 | [`dashboard/`](dashboard/) | Power BI project (three pages), screenshots, measures and colour theme |
 | [`tests/`](tests/) | pytest suite |
-| [`docs/`](docs/) | KPI specification and document templates |
+| [`docs/`](docs/) | Input data format, KPI specification, SQL findings and document templates |
 | [`outputs/`](outputs/) | Charts, summaries and memo |
 | `data/` | Generated files, not in git |
 
@@ -116,7 +116,7 @@ Tests use a separate database, `pricing_leakage_test`, and delete it afterwards.
 
 ### Use your own data
 
-Put four CSV files in `data/raw/` with the same names and columns as the generated ones, skip `generate_data.py` and `reconcile.py`, and run the rest. The full column list is `REQUIRED_COLUMNS` in [`src/load_mysql.py`](src/load_mysql.py).
+Put four CSV files in `data/raw/` with the same names and columns as the generated ones, skip `generate_data.py` and `reconcile.py`, and run the rest. **[Input data format](docs/DATA_FORMAT.md)** explains every column with an example.
 
 - **Any period works.** The calendar and the year-on-year comparison follow the dates in the data.
 - **Minimum size** is `MIN_INVOICE_LINES` in `.env`. It guards against half-exported files.

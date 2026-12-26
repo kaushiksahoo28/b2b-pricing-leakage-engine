@@ -6,6 +6,7 @@ import pytest
 
 from config import ROOT
 from export_bi import OUTPUTS_DIR, README, README_TEMPLATE
+from load_mysql import REQUIRED_COLUMNS
 from render import TOKEN, load_summaries, render
 
 needs_git = pytest.mark.skipif(not (ROOT / ".git").exists(), reason="not a git checkout")
@@ -35,6 +36,12 @@ def test_every_local_link_and_script_exists(readme):
     scripts = re.findall(r"python (src/\S+\.py)", readme)
     assert links and scripts
     assert [path for path in links + scripts if not (ROOT / path).exists()] == []
+
+
+def test_data_format_page_lists_exactly_the_required_columns():
+    page = (ROOT / "docs" / "DATA_FORMAT.md").read_text(encoding="utf-8")
+    sections = dict(re.findall(r"^## `(\S+\.csv)`\n(.*?)(?=^## |\Z)", page, re.MULTILINE | re.DOTALL))
+    assert {name: re.findall(r"^\| `(\w+)` \|", text, re.MULTILINE) for name, text in sections.items()} == REQUIRED_COLUMNS
 
 
 @needs_git

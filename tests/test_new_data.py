@@ -149,3 +149,16 @@ def test_an_impossible_year_stops_the_load_and_names_the_row(short_and_small, tm
 def test_no_year_is_fixed_in_the_sql():
     for path in (ROOT / "sql").glob("*.sql"):
         assert "2024" not in path.read_text(encoding="utf-8").replace("2024-03-05", ""), path.name
+
+
+def test_a_handful_of_accounts_without_billable_freight_still_gets_every_kpi(data, tmp_path, monkeypatch):
+    """Fewer than ten accounts, and none that should be billed for freight."""
+    monkeypatch.setenv("MIN_INVOICE_LINES", "1")
+    customers = data.customers[data.customers.freight_terms == "INCLUDED"].head(3)
+    invoices = data.invoices[data.invoices.customer_id.isin(customers.customer_id)]
+    folder = write_files(data._replace(customers=customers), invoices, tmp_path / "raw")
+    with scratch_database("tiny") as conn:
+        load_all(conn, folder)
+        kpis = query(conn, "SELECT * FROM vw_leakage_kpis").iloc[0]
+    assert kpis.notna().all()
+    assert kpis.top10_account_share == 1 and kpis.freight_coverage == 1

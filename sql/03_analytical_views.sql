@@ -172,6 +172,7 @@ SELECT ROW_NUMBER() OVER (ORDER BY total_leakage_amt DESC, customer_key) AS leak
 FROM by_account;
 
 -- ---------- Headline KPIs: one row ----------
+-- Freight coverage is 1 when no account should be billed for freight: nothing is unknown.
 
 CREATE OR REPLACE VIEW vw_leakage_kpis AS
 WITH t AS (
@@ -198,8 +199,8 @@ SELECT t.invoice_lines, t.list_revenue, t.contract_revenue, t.net_invoice_revenu
        ROUND(t.net_invoice_revenue / t.list_revenue, 6) AS price_realization,
        ROUND(t.pocket_margin / t.pocket_revenue, 6) AS pocket_margin_pct,
        ROUND(t.breach_lines * 1.000000 / t.discounted_lines, 6) AS unauth_discount_rate,
-       ROUND(t.freight_coverage, 6) AS freight_coverage,
-       (SELECT cumulative_share FROM vw_leakage_by_account WHERE leakage_rank = 10) AS top10_account_share,
+       ROUND(COALESCE(t.freight_coverage, 1), 6) AS freight_coverage,
+       (SELECT MAX(cumulative_share) FROM vw_leakage_by_account WHERE leakage_rank <= 10) AS top10_account_share,
        ROUND(top_reps.amt / t.total_leakage_amt, 6) AS top3_rep_share
 FROM t CROSS JOIN top_reps;
 
