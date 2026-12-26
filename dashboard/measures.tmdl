@@ -1,0 +1,109 @@
+createOrReplace
+
+	ref table fact_line_economics
+
+		measure 'List Revenue' = SUM(fact_line_economics[list_revenue])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Contract Revenue' = SUM(fact_line_economics[contract_revenue])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Net Revenue' = SUM(fact_line_economics[net_amount])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Pocket Revenue' = SUM(fact_line_economics[pocket_revenue])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Pocket Margin' = SUM(fact_line_economics[pocket_margin])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Price Drift' = SUM(fact_line_economics[drift_amt])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Unauthorized Discount' = SUM(fact_line_economics[unauth_amt])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Excess Rebate' = SUM(fact_line_economics[excess_rebate_amt])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Unbilled Freight' = SUM(fact_line_economics[unbilled_freight_amt])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Total Leakage' = SUM(fact_line_economics[total_leakage_amt])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Leakage Rate' = DIVIDE([Total Leakage], [Contract Revenue])
+			formatString: 0.00%
+
+		measure 'Price Realization' = DIVIDE([Net Revenue], [List Revenue])
+			formatString: 0.00%
+
+		measure 'Pocket Margin %' = DIVIDE([Pocket Margin], [Pocket Revenue])
+			formatString: 0.00%
+
+		measure 'Unauthorized Discount Rate' =
+				DIVIDE(
+				    CALCULATE(COUNTROWS(fact_line_economics), fact_line_economics[is_return] = 0, fact_line_economics[is_breach] = 1),
+				    CALCULATE(COUNTROWS(fact_line_economics), fact_line_economics[is_return] = 0, fact_line_economics[discount_pct] > 0)
+				)
+			formatString: 0.00%
+
+		measure 'Freight Coverage' =
+				DIVIDE(
+				    CALCULATE(COUNTROWS(fact_line_economics), dim_customer[freight_terms] = "PREPAID_ADD", fact_line_economics[freight_known] = 1),
+				    CALCULATE(COUNTROWS(fact_line_economics), dim_customer[freight_terms] = "PREPAID_ADD")
+				)
+			formatString: 0.00%
+
+		measure 'Top 10 Account Share' =
+				DIVIDE(
+				    SUMX(TOPN(10, VALUES(dim_customer[customer_key]), [Total Leakage], DESC), [Total Leakage]),
+				    [Total Leakage]
+				)
+			formatString: 0.00%
+
+		measure 'Top 3 Rep Share' =
+				DIVIDE(
+				    SUMX(TOPN(3, VALUES(dim_rep[rep_key]), [Total Leakage], DESC), [Total Leakage]),
+				    [Total Leakage]
+				)
+			formatString: 0.00%
+
+		measure 'Weighted Avg Discount' =
+				DIVIDE(
+				    SUMX(
+				        FILTER(fact_line_economics, fact_line_economics[is_return] = 0),
+				        fact_line_economics[gross_invoiced] * fact_line_economics[discount_pct]
+				    ),
+				    CALCULATE(SUM(fact_line_economics[gross_invoiced]), fact_line_economics[is_return] = 0)
+				)
+			formatString: 0.00%
+
+		measure 'Discount Std Dev' = CALCULATE(STDEV.S(fact_line_economics[discount_pct]), fact_line_economics[is_return] = 0)
+			formatString: 0.00%
+
+		measure 'Gap to Tier Average' = [Weighted Avg Discount] - CALCULATE([Weighted Avg Discount], REMOVEFILTERS(dim_rep))
+			formatString: 0.00%
+
+		measure 'Excess Rebate by Posting Date' = CALCULATE([Excess Rebate], USERELATIONSHIP(fact_line_economics[rebate_date_key], dim_date[date_key]))
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Net Recoverable (Base, Full)' =
+				CALCULATE(
+				    SUM(recovery_scenarios[net_recoverable]),
+				    recovery_scenarios[scenario] = "base",
+				    recovery_scenarios[recovery_rate] = 1
+				)
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Gross Recovered' = SUM(recovery_scenarios[gross_recovered])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Lost Volume' = SUM(recovery_scenarios[volume_loss])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Lost to Churn' = SUM(recovery_scenarios[churn_loss])
+			formatString: \$#,0;-\$#,0;\$0
+
+		measure 'Net Recoverable' = SUM(recovery_scenarios[net_recoverable])
+			formatString: \$#,0;-\$#,0;\$0

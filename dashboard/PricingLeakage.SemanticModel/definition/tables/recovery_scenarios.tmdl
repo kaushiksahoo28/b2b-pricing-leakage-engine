@@ -1,0 +1,67 @@
+table recovery_scenarios
+	lineageTag: 8b803a3d-459e-465c-8487-658712cc7c2c
+
+	column scenario
+		dataType: string
+		lineageTag: 88697e59-278c-4c19-999c-3276b1434670
+		summarizeBy: none
+		sourceColumn: scenario
+
+	column tier
+		dataType: string
+		lineageTag: 935d8450-1b84-4b9f-99c1-5f884f0af0e6
+		summarizeBy: none
+		sourceColumn: tier
+
+	column category
+		dataType: string
+		lineageTag: f782d665-112f-4349-9b86-8e27a02fa44a
+		summarizeBy: none
+		sourceColumn: category
+
+	column recovery_rate
+		dataType: double
+		formatString: 0%
+		lineageTag: 89b133cc-fa56-472f-b228-6afb201bb7b6
+		summarizeBy: none
+		sourceColumn: recovery_rate
+
+	column gross_recovered
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e0ba14e7-4587-46bd-b713-ce149491a748
+		summarizeBy: none
+		sourceColumn: gross_recovered
+
+	column volume_loss
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e4426cdc-a04c-4a85-a645-87b8577a3ab2
+		summarizeBy: none
+		sourceColumn: volume_loss
+
+	column churn_loss
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 78869ecd-5a5c-4d8a-af61-3c4617a41dd7
+		summarizeBy: none
+		sourceColumn: churn_loss
+
+	column net_recoverable
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 0c038a7f-9e56-4f76-a639-ff3d0ca30b61
+		summarizeBy: none
+		sourceColumn: net_recoverable
+
+	partition recovery_scenarios = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "recovery_scenarios.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"scenario", type text}, {"tier", type text}, {"category", type text}, {"recovery_rate", type number}, {"gross_recovered", type number}, {"volume_loss", type number}, {"churn_loss", type number}, {"net_recoverable", type number}}, "en-US")
+				in
+				    Typed
+

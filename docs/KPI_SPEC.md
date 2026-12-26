@@ -5,7 +5,9 @@
 How to rebuild every metric in Power BI Desktop or Tableau Public from the files in `data/processed/`.
 The **Expected** values come from the SQL views for the full period (January 2024 to December 2025), with no filters applied. If your report shows something else, check the relationships and filters first.
 
-The DAX and Tableau formulas have not been run in those tools yet. Check each one against its expected value when you build the report.
+To add every measure in one go, paste `dashboard/measures.tmdl` into TMDL view in Power BI Desktop.
+
+The finished report is `dashboard/PricingLeakage.pbip`. Its headline figures match the expected values below. The Tableau formulas have not been run yet, so check each one when you use it.
 
 The data is synthetic. Leakage rates are generator settings, not market evidence.
 
@@ -185,6 +187,21 @@ Tableau: `SUM(IIF([scenario]="base" AND [recovery_rate]=1, [net_recoverable], 0)
 | Base | $4,938,785 | $1,831,993 | $93,915 | **$3,012,877** |
 | Optimistic | $4,938,785 | $1,695,662 | $0 | $3,243,123 |
 
+For a page with scenario and recovery-rate slicers:
+
+```dax
+Gross Recovered = SUM(recovery_scenarios[gross_recovered])
+```
+```dax
+Lost Volume = SUM(recovery_scenarios[volume_loss])
+```
+```dax
+Lost to Churn = SUM(recovery_scenarios[churn_loss])
+```
+```dax
+Net Recoverable = SUM(recovery_scenarios[net_recoverable])
+```
+
 ## 7. Guardrails
 
 Read `guardrails[max_safe_price_increase_pct]` and `guardrails[max_safe_discount_pct]` directly, with aggregation set to minimum.
@@ -203,6 +220,17 @@ Read `guardrails[max_safe_price_increase_pct]` and `guardrails[max_safe_discount
 
 ## 9. Suggested report
 
-1. **Overview:** cards for total leakage, leakage rate, pocket margin % and net recoverable margin; a waterfall from `margin_waterfall.csv` (filter out `SUBTOTAL` rows if the visual adds its own totals); leakage by month.
+1. **Overview:** cards for total leakage, leakage rate, pocket margin % and net recoverable margin; the margin waterfall (section 10); leakage by month.
 2. **Who and where:** leakage by rep and by account, the rep × tier discount matrix, and slicers for tier, region and category.
 3. **Recovery:** single-select slicers for scenario and recovery rate, gross against net, and the guardrail table.
+
+## 10. Waterfall in Power BI
+
+The visual adds its own final total, so give it one starting bar and the deductions. Starting from contract margin keeps the leakage steps large enough to see. Add two calculated columns to `margin_waterfall`:
+
+```
+Chart Step = IF(margin_waterfall[step_no] IN {3, 13}, "Contract margin", margin_waterfall[step_name])
+Chart Order = IF(margin_waterfall[step_no] IN {3, 13}, 3, margin_waterfall[step_no])
+```
+
+Sort `Chart Step` by `Chart Order`. Put `Chart Step` on Category and the sum of `amount` on Y-axis. Filter `step_no` to 3, 4, 5, 6, 8, 9, 10, 11 and 13. The total bar should equal pocket margin, $57,930,807.

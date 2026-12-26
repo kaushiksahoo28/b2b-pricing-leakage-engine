@@ -19,3 +19,6 @@ venv/
 Thumbs.db
 
 CLAUDE.md
+
+# Power BI local cache and settings
+**/.pbi/

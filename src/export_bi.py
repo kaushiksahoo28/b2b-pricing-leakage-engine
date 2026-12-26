@@ -105,7 +105,7 @@ def _kpis(conn, lines) -> dict:
 
 
 def _leakage(conn) -> dict:
-    df = query(conn, f"""SELECT customer_id, rep_id, tier, is_return, contract_revenue, total_leakage_amt,
+    df = query(conn, f"""SELECT customer_id, rep_id, tier, is_return, LEFT(yr_month, 4) AS yr, contract_revenue, total_leakage_amt,
                                 {', '.join(LEAK_TYPES)} FROM vw_line_economics""")
     amounts = ["contract_revenue", "total_leakage_amt", *LEAK_TYPES]
     df[amounts] = df[amounts].astype(float)
@@ -115,6 +115,7 @@ def _leakage(conn) -> dict:
         hit = df[(df[column] != 0) & (df.is_return == 0)]
         by_type[key] = {"name": name, "amount": _money(df[column].sum()), "share": _ratio(df[column].sum() / total),
                         "sales_lines": len(hit), "accounts": int(hit.customer_id.nunique())}
+    years = df.groupby("yr")[["total_leakage_amt", "contract_revenue", "drift_amt"]].sum()
     tiers = df.groupby("tier")[["total_leakage_amt", "contract_revenue"]].sum()
     accounts = query(conn, "SELECT * FROM vw_leakage_by_account WHERE leakage_rank <= 10 ORDER BY leakage_rank")
     reps = _reps(conn)
@@ -124,6 +125,9 @@ def _leakage(conn) -> dict:
         "ranked": sorted(by_type.values(), key=lambda t: -t["amount"]),
         "by_tier": {tier: {"amount": _money(r.total_leakage_amt),
                            "rate": _ratio(r.total_leakage_amt / r.contract_revenue)} for tier, r in tiers.iterrows()},
+        "by_year": {year: {"amount": _money(y.total_leakage_amt),
+                           "rate": _ratio(y.total_leakage_amt / y.contract_revenue),
+                           "price_drift": _money(y.drift_amt)} for year, y in years.iterrows()},
         "top_accounts_count": len(accounts),
         "top_accounts": [{"customer_id": a.customer_id, "name": a.customer_name, "tier": a.tier, "region": a.region,
                           "amount": _money(a.total_leakage_amt), "leakage_rate": _ratio(a.leakage_rate)}

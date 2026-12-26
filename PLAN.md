@@ -157,16 +157,19 @@ b2b-pricing-leakage-engine/
 │   ├── churn.py                  churn model
 │   ├── simulator.py              scenarios and guardrails
 │   ├── export_bi.py              CSVs, JSON summaries, charts
+│   ├── run_questions.py          answers them in docs/SQL_ANALYSIS.md
 │   ├── render.py                 fills {{tokens}} from JSON
 │   └── generate_memo.py          LLM memo
 ├── sql/
 │   ├── 01_schema.sql   02_data_quality.sql   03_analytical_views.sql
+│   ├── 04_business_questions.sql 12 analyst questions (added after Milestone 5)
 │   └── transform_fact.sql        staging to fact; run by load_mysql.py
 ├── docs/
 │   ├── KPI_SPEC.template.md      definitions, DAX, Tableau equivalents
 │   ├── KPI_SPEC.md               rendered from the template, with tie-out values
 │   ├── MEMO.template.md          memo used by --dry-run
 │   └── README.template.md
+├── dashboard/                    Power BI project, screenshots, measures and theme
 ├── tests/                        test_data.py, then one file per later module
 ├── data/                         gitignored: raw/, ground_truth/, processed/ (BI-ready CSVs)
 └── outputs/

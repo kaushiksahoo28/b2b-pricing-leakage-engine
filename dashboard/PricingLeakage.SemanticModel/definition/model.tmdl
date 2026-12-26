@@ -1,0 +1,25 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["fact_line_economics","dim_customer","dim_product","dim_rep","dim_date","margin_waterfall","recovery_scenarios","guardrails","DataFolder"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table fact_line_economics
+ref table dim_customer
+ref table dim_product
+ref table dim_rep
+ref table dim_date
+ref table margin_waterfall
+ref table recovery_scenarios
+ref table guardrails
+
+ref cultureInfo en-US
+

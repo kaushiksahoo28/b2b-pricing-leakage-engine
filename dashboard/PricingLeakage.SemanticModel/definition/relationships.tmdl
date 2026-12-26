@@ -1,0 +1,21 @@
+relationship 513962ca-5828-597d-a949-ac70bfb370cf
+	fromColumn: fact_line_economics.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship e4c4b441-dd90-5dc0-a57f-686511f91e93
+	fromColumn: fact_line_economics.product_key
+	toColumn: dim_product.product_key
+
+relationship dd89974b-d7c1-53fe-9bde-19e7fcd51d66
+	fromColumn: fact_line_economics.rep_key
+	toColumn: dim_rep.rep_key
+
+relationship d6cf8cd4-9fb3-57bf-8c0b-713e5bcf5feb
+	fromColumn: fact_line_economics.invoice_date_key
+	toColumn: dim_date.date_key
+
+relationship 85347cf9-8ba4-5d99-be6d-f07d66287ede
+	isActive: false
+	fromColumn: fact_line_economics.rebate_date_key
+	toColumn: dim_date.date_key
+

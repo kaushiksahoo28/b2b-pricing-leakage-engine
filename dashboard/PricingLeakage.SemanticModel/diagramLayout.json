@@ -1,0 +1,126 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 50.03103341702024,
+            "y": 634.4218475374978
+          },
+          "nodeIndex": "dim_customer",
+          "nodeLineageTag": "2dba9075-e5d7-4c37-a8ec-edfb21e0473b",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 550.69227817938031,
+            "y": -50
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "474ce12c-3cf4-432c-b78e-5e1218377ebb",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 618.37160593312888,
+            "y": 511.16638539863442
+          },
+          "nodeIndex": "dim_product",
+          "nodeLineageTag": "feede8af-0d1d-49b4-b75a-99685794df5a",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 113.84222369834015
+          },
+          "nodeIndex": "dim_rep",
+          "nodeLineageTag": "444ceed3-3afe-4ae0-92a5-617a99ef349e",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.18086260879852,
+            "y": 296.14838487260408
+          },
+          "nodeIndex": "fact_line_economics",
+          "nodeLineageTag": "02918674-56ff-4484-91f7-76298674164c",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 852.371605933129,
+            "y": 380.2109237687489
+          },
+          "nodeIndex": "guardrails",
+          "nodeLineageTag": "c7649309-73bf-4c97-b5d9-8a51ac699565",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1136.3716059331291,
+            "y": 342.2109237687489
+          },
+          "nodeIndex": "margin_waterfall",
+          "nodeLineageTag": "f1b9bda7-af61-497b-bbd9-888141df4eb4",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1420.3716059331291,
+            "y": 356.2109237687489
+          },
+          "nodeIndex": "recovery_scenarios",
+          "nodeLineageTag": "8b803a3d-459e-465c-8487-658712cc7c2c",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

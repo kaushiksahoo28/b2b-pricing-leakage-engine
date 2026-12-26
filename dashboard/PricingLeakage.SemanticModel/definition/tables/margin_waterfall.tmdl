@@ -1,0 +1,80 @@
+table margin_waterfall
+	lineageTag: f1b9bda7-af61-497b-bbd9-888141df4eb4
+
+	/// Skips subtotals, because the visual adds its own total. Steps 3 and 13 form the opening bar.
+	measure 'Waterfall Amount' = CALCULATE(SUM(margin_waterfall[amount]), margin_waterfall[step_no] IN {3, 4, 5, 6, 8, 9, 10, 11, 13})
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 9125eb41-b5f0-4e23-b17f-790d030d6895
+
+	column yr_month
+		dataType: string
+		lineageTag: c38fd988-11c7-41fb-806c-2c304e8225ef
+		summarizeBy: none
+		sourceColumn: yr_month
+
+	column tier
+		dataType: string
+		lineageTag: f09e8757-e51f-4058-9a2b-ef5fff65f74c
+		summarizeBy: none
+		sourceColumn: tier
+
+	column region
+		dataType: string
+		lineageTag: b6e1dbd9-fdac-4016-a230-17fd71cecae9
+		summarizeBy: none
+		sourceColumn: region
+
+	column step_no
+		dataType: int64
+		formatString: 0
+		lineageTag: a9940c2e-4a0a-4051-9165-20261eaf84ae
+		summarizeBy: none
+		sourceColumn: step_no
+
+	column step_name
+		dataType: string
+		lineageTag: 3f5dde82-72b3-4c9e-a9d9-0edc79d6b5ab
+		summarizeBy: none
+		sourceColumn: step_name
+
+	column step_type
+		dataType: string
+		lineageTag: 0b04e7e4-aea0-4b69-bf85-15d4a97c4610
+		summarizeBy: none
+		sourceColumn: step_type
+
+	column amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 8d5d7388-9157-4c79-a53b-fdab0cfd5fba
+		summarizeBy: none
+		sourceColumn: amount
+
+	column chart_step
+		dataType: string
+		lineageTag: af4d3783-074a-418c-a434-77fe27bf5921
+		summarizeBy: none
+		sourceColumn: chart_step
+		sortByColumn: chart_order
+
+	column chart_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d0ead358-cde3-4869-81c1-8d426dfdd7f0
+		summarizeBy: none
+		sourceColumn: chart_order
+
+	partition margin_waterfall = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "margin_waterfall.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"yr_month", type text}, {"tier", type text}, {"region", type text}, {"step_no", Int64.Type}, {"step_name", type text}, {"step_type", type text}, {"amount", type number}}, "en-US"),
+				    Step = Table.AddColumn(Typed, "chart_step", each if List.Contains({3, 13}, [step_no]) then "Contract margin" else [step_name], type text),
+				    Order = Table.AddColumn(Step, "chart_order", each if [step_no] = 13 then 3 else [step_no], Int64.Type)
+				in
+				    Order
+

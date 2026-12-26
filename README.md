@@ -6,7 +6,11 @@ Finds where a B2B distributor loses margin outside its own pricing rules, and es
 
 > **The data is synthetic.** Leakage rates are generator settings, not market evidence. What this project shows is the method: the pipeline has to find leakage that was hidden in the data, and is scored against an answer key it never sees.
 
-**Built with:** Python (pandas, statsmodels, matplotlib), MySQL 8, pytest. Exports are ready for Power BI or Tableau.
+**Built with:** Python (pandas, statsmodels, matplotlib), MySQL 8, pytest. The dashboard is built in Power BI.
+
+![Power BI dashboard: total leakage, leakage rate, pocket margin and recoverable margin, with a margin waterfall and a rising monthly leakage rate](dashboard/overview.png)
+
+**More pages:** [who and where](dashboard/who_and_where.png) · [recovery](dashboard/recovery.png)
 
 ## Findings
 
@@ -14,6 +18,7 @@ Across 55,173 invoice lines, 150 accounts and 24 months (January 2024 to Decembe
 
 - **$4.94M leaked**, equal to 2.1% of contract revenue.
 - **$3.01M is worth recovering** once lost volume and lost customers are counted. The range is $2.09M to $3.24M.
+- **Leakage is rising**, from 1.8% of contract revenue in 2024 to 2.4% in 2025. Price drift is the cause: it grew from $158K to $806K, while every other type fell.
 - **4 of 16 sales reps** account for 56.4% of unauthorized discounts.
 
 | Source of leakage | Amount | Share | Accounts affected |
@@ -36,7 +41,7 @@ These amounts are leakage before any customer reaction. The chart shows what is 
 
 ![Net margin gained as more leakage is recovered, with the pessimistic to optimistic range](outputs/charts/recovery_scenarios.png)
 
-**Read more:** [executive memo](outputs/EXECUTIVE_MEMO.md) · [KPI, DAX and Tableau specification](docs/KPI_SPEC.md) · [leakage by rep](outputs/charts/leakage_by_rep.png) · [design plan](PLAN.md)
+**Read more:** [12 business questions answered in SQL](docs/SQL_ANALYSIS.md) · [executive memo](outputs/EXECUTIVE_MEMO.md) · [KPI, DAX and Tableau specification](docs/KPI_SPEC.md) · [leakage by rep](outputs/charts/leakage_by_rep.png) · [design plan](PLAN.md)
 
 ## How it works
 
@@ -62,7 +67,8 @@ flowchart LR
 | Folder | Contents |
 |---|---|
 | [`src/`](src/) | Pipeline scripts |
-| [`sql/`](sql/) | Schema, cleaning, data quality checks and views |
+| [`sql/`](sql/) | Schema, cleaning, data quality checks, views and business questions |
+| [`dashboard/`](dashboard/) | Power BI project (three pages), screenshots, measures and colour theme |
 | [`tests/`](tests/) | pytest suite |
 | [`docs/`](docs/) | KPI specification and document templates |
 | [`outputs/`](outputs/) | Charts, summaries and memo |
@@ -90,6 +96,7 @@ python src/generate_data.py             # messy CSVs and the answer key
 python src/load_mysql.py                # clean, check and load; build the views
 python src/reconcile.py                 # compare the views with the answer key
 python src/export_bi.py                 # BI tables, charts, KPI spec and this README
+python src/run_questions.py             # 12 business questions, answered in SQL
 python src/generate_memo.py --dry-run   # executive memo from the template, no API key needed
 ```
 
@@ -102,6 +109,8 @@ pytest -v
 ```
 
 Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached.
+
+**5. Open the dashboard** (optional, Windows only). Open `dashboard/PricingLeakage.pbip` in Power BI Desktop. Under Transform data > Edit parameters, set `DataFolder` to the full path of your `data/processed` folder, ending in a backslash. Then click Refresh.
 
 **Optional: a memo drafted by a language model.** Set `ANTHROPIC_API_KEY` in `.env` and leave out `--dry-run`. This calls a paid API and sends only the JSON summaries, never invoice rows.
 
@@ -129,4 +138,4 @@ Counts below "Invoice lines loaded" are taken after duplicates are removed.
 - **Tiers are fixed.** Accounts never change tier, so contract prices are easier to check than in practice.
 - **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.
 - **Some freight cannot be judged.** 1,201 lines that should carry freight have no billing data. They are left out of leakage.
-- **BI formulas are untested in the tools.** The KPIs are checked against the exported CSVs in Python, not in Power BI or Tableau.
+- **Tableau formulas are untested.** The headline Power BI figures were compared with the SQL results by hand. The Tableau versions have not been run.

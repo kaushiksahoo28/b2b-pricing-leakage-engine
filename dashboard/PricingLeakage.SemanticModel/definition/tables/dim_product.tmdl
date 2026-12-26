@@ -1,0 +1,54 @@
+table dim_product
+	lineageTag: feede8af-0d1d-49b4-b75a-99685794df5a
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7c341caf-d00b-47b0-96b5-69f8da2e9e4f
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column sku
+		dataType: string
+		lineageTag: 3fe85295-9b16-4a07-9fe5-08b252ec1465
+		summarizeBy: none
+		sourceColumn: sku
+
+	column product_name
+		dataType: string
+		lineageTag: 3a245adc-b272-4d67-bccc-0564c06a6df0
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column category
+		dataType: string
+		lineageTag: 75084215-ab08-43c7-9e53-f4664a8a9a32
+		summarizeBy: none
+		sourceColumn: category
+
+	column current_list_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 218da153-a67f-4fb8-96c3-bed98375667a
+		summarizeBy: none
+		sourceColumn: current_list_price
+
+	column current_unit_cost
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e899d42d-0b71-4b01-b86d-a97390318949
+		summarizeBy: none
+		sourceColumn: current_unit_cost
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_product.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"product_key", Int64.Type}, {"sku", type text}, {"product_name", type text}, {"category", type text}, {"current_list_price", type number}, {"current_unit_cost", type number}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,81 @@
+table dim_customer
+	lineageTag: 2dba9075-e5d7-4c37-a8ec-edfb21e0473b
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0a2c6486-e52f-4f27-8d70-85ce4bce86eb
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_id
+		dataType: string
+		lineageTag: 698ce602-e50a-4a04-9f96-d8c10cfd687b
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_name
+		dataType: string
+		lineageTag: 4cffe22f-f852-4449-b99d-333e2c7ae562
+		summarizeBy: none
+		sourceColumn: customer_name
+
+	column industry
+		dataType: string
+		lineageTag: f20a7d36-3554-4413-88e8-5b8734739011
+		summarizeBy: none
+		sourceColumn: industry
+
+	column region
+		dataType: string
+		lineageTag: 3f702cb9-92fb-43e6-be07-f0f0438966ea
+		summarizeBy: none
+		sourceColumn: region
+
+	column tier
+		dataType: string
+		lineageTag: ec345c87-2a49-4932-ac60-3eb9687c3a51
+		summarizeBy: none
+		sourceColumn: tier
+
+	column contract_discount_pct
+		dataType: double
+		formatString: 0.0%
+		lineageTag: dac63a71-0c5b-4e7f-8b04-3729dfa72f3d
+		summarizeBy: none
+		sourceColumn: contract_discount_pct
+
+	column contract_rebate_pct
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 3af7576d-56c8-42e4-9469-fdc3112fc319
+		summarizeBy: none
+		sourceColumn: contract_rebate_pct
+
+	column freight_terms
+		dataType: string
+		lineageTag: 15635343-a622-49b6-b3a3-54885abef1d2
+		summarizeBy: none
+		sourceColumn: freight_terms
+
+	column onboard_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 0bbab06d-02b4-4a3d-9ca5-696a7ab02426
+		summarizeBy: none
+		sourceColumn: onboard_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_customer.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"customer_key", Int64.Type}, {"customer_id", type text}, {"customer_name", type text}, {"industry", type text}, {"region", type text}, {"tier", type text}, {"contract_discount_pct", type number}, {"contract_rebate_pct", type number}, {"freight_terms", type text}, {"onboard_date", type date}}, "en-US")
+				in
+				    Typed
+

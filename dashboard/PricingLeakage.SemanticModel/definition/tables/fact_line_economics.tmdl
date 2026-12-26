@@ -1,0 +1,387 @@
+table fact_line_economics
+	lineageTag: 02918674-56ff-4484-91f7-76298674164c
+
+	measure 'List Revenue' = SUM(fact_line_economics[list_revenue])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 57fadcbd-686e-47ee-8b8b-fa65ff58f23c
+
+	measure 'Contract Revenue' = SUM(fact_line_economics[contract_revenue])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 6e3a7012-4fe3-450c-8c14-9c40bd626771
+
+	measure 'Net Revenue' = SUM(fact_line_economics[net_amount])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: d9716241-e2b8-4a77-8251-1f51110e25fb
+
+	measure 'Pocket Revenue' = SUM(fact_line_economics[pocket_revenue])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 538b3395-df7b-46a6-8c3b-b6c3b479df25
+
+	measure 'Pocket Margin' = SUM(fact_line_economics[pocket_margin])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 55d9dc2b-6bb4-4dfc-a7da-9a89c5b22268
+
+	measure 'Price Drift' = SUM(fact_line_economics[drift_amt])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 06c7349c-f6b4-4ac9-a37c-e58a291535ab
+
+	measure 'Unauthorized Discount' = SUM(fact_line_economics[unauth_amt])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: ec5e7c8d-48b8-4c72-9f6e-f818c2075c09
+
+	measure 'Excess Rebate' = SUM(fact_line_economics[excess_rebate_amt])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: b8b022d1-3fea-4071-9831-a9379af8495b
+
+	measure 'Unbilled Freight' = SUM(fact_line_economics[unbilled_freight_amt])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 682d6329-f0b6-4bde-ba82-38a34482fa7b
+
+	measure 'Total Leakage' = SUM(fact_line_economics[total_leakage_amt])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 952c3f48-51f9-4f78-bafc-3f4161212079
+
+	measure 'Leakage Rate' = DIVIDE([Total Leakage], [Contract Revenue])
+		formatString: 0.00%
+		lineageTag: e03eece9-8c63-48c6-b6d5-178731f085f3
+
+	measure 'Price Realization' = DIVIDE([Net Revenue], [List Revenue])
+		formatString: 0.00%
+		lineageTag: 1285ca7c-106c-49fe-b414-958253ba01b3
+
+	measure 'Pocket Margin %' = DIVIDE([Pocket Margin], [Pocket Revenue])
+		formatString: 0.00%
+		lineageTag: 61a7a47f-f775-415e-9da1-000289bd45ba
+
+	measure 'Unauthorized Discount Rate' =
+			DIVIDE(
+			    CALCULATE(COUNTROWS(fact_line_economics), fact_line_economics[is_return] = 0, fact_line_economics[is_breach] = 1),
+			    CALCULATE(COUNTROWS(fact_line_economics), fact_line_economics[is_return] = 0, fact_line_economics[discount_pct] > 0)
+			)
+		formatString: 0.00%
+		lineageTag: f01d8e9d-df85-4d6a-935f-8f9fd4e28bc9
+
+	measure 'Freight Coverage' =
+			DIVIDE(
+			    CALCULATE(COUNTROWS(fact_line_economics), dim_customer[freight_terms] = "PREPAID_ADD", fact_line_economics[freight_known] = 1),
+			    CALCULATE(COUNTROWS(fact_line_economics), dim_customer[freight_terms] = "PREPAID_ADD")
+			)
+		formatString: 0.00%
+		lineageTag: 9a4f2f8e-b415-4684-a090-c05feb350336
+
+	measure 'Top 10 Account Share' =
+			DIVIDE(
+			    SUMX(TOPN(10, VALUES(dim_customer[customer_key]), [Total Leakage], DESC), [Total Leakage]),
+			    [Total Leakage]
+			)
+		formatString: 0.00%
+		lineageTag: de5db03f-24a0-44dc-895d-bfec1e15a9d1
+
+	measure 'Top 3 Rep Share' =
+			DIVIDE(
+			    SUMX(TOPN(3, VALUES(dim_rep[rep_key]), [Total Leakage], DESC), [Total Leakage]),
+			    [Total Leakage]
+			)
+		formatString: 0.00%
+		lineageTag: c10d61de-3911-4843-9324-a84908447a8b
+
+	measure 'Weighted Avg Discount' =
+			DIVIDE(
+			    SUMX(
+			        FILTER(fact_line_economics, fact_line_economics[is_return] = 0),
+			        fact_line_economics[gross_invoiced] * fact_line_economics[discount_pct]
+			    ),
+			    CALCULATE(SUM(fact_line_economics[gross_invoiced]), fact_line_economics[is_return] = 0)
+			)
+		formatString: 0.00%
+		lineageTag: a8b82b2d-7da9-4364-910c-0f64fcc7c2ed
+
+	measure 'Discount Std Dev' = CALCULATE(STDEV.S(fact_line_economics[discount_pct]), fact_line_economics[is_return] = 0)
+		formatString: 0.00%
+		lineageTag: cacd3e51-bfa6-431e-bd6f-027cb48e3ed2
+
+	measure 'Gap to Tier Average' = [Weighted Avg Discount] - CALCULATE([Weighted Avg Discount], REMOVEFILTERS(dim_rep))
+		formatString: 0.00%
+		lineageTag: 33b7dbe6-ef72-401a-9a3c-1e3a5b56e2c6
+
+	measure 'Excess Rebate by Posting Date' = CALCULATE([Excess Rebate], USERELATIONSHIP(fact_line_economics[rebate_date_key], dim_date[date_key]))
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 06886aac-dd59-472b-9968-72062c3910bf
+
+	measure 'Net Recoverable (Base, Full)' =
+			CALCULATE(
+			    SUM(recovery_scenarios[net_recoverable]),
+			    recovery_scenarios[scenario] = "base",
+			    recovery_scenarios[recovery_rate] = 1
+			)
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 0dc4cab4-fdb1-4be5-8c06-5fd3242e2eeb
+
+	measure 'Gross Recovered' = SUM(recovery_scenarios[gross_recovered])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 35b542f3-4a72-4270-8472-4218c0abeaae
+
+	measure 'Lost Volume' = SUM(recovery_scenarios[volume_loss])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: e8232552-a8f0-426a-8702-740f37f5afd0
+
+	measure 'Lost to Churn' = SUM(recovery_scenarios[churn_loss])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 9f146384-f971-479e-a9c8-91cf0fdc0014
+
+	measure 'Net Recoverable' = SUM(recovery_scenarios[net_recoverable])
+		formatString: \$#,0;-\$#,0;\$0
+		lineageTag: 9dc9965a-dd2a-4902-99b0-f024fe965e10
+
+	column invoice_line_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bafdd8b4-cb1b-4ad6-b3d9-24cc93d99e42
+		summarizeBy: none
+		sourceColumn: invoice_line_key
+
+	column invoice_no
+		dataType: string
+		lineageTag: 96458ed5-05a2-483e-8b2e-e86307e6cba0
+		summarizeBy: none
+		sourceColumn: invoice_no
+
+	column line_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 542bf42c-45a9-45bc-b266-7171559ef4a0
+		summarizeBy: none
+		sourceColumn: line_no
+
+	column invoice_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 39ac6efc-2cc2-4de3-b845-5ed0484dab64
+		summarizeBy: none
+		sourceColumn: invoice_date_key
+
+	column rebate_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c0205524-c8ca-4c62-a7f2-71f50da6e738
+		summarizeBy: none
+		sourceColumn: rebate_date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 89fcb254-5846-4ab4-8075-e202e00899c6
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c2e0f5c5-ba43-40c8-bd82-19d6f8c9417c
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column rep_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 74e28be0-3962-4e85-8fce-7bac8eadb709
+		summarizeBy: none
+		sourceColumn: rep_key
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 0c32c04a-b327-4c5a-99d0-55bbe01756e8
+		summarizeBy: none
+		sourceColumn: quantity
+
+	column is_return
+		dataType: int64
+		formatString: 0
+		lineageTag: 8bc0e3cb-ad35-495f-ae05-a0613b77f86f
+		summarizeBy: none
+		sourceColumn: is_return
+
+	column list_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 13345ca9-fba7-4154-bcb9-23b44e237ea7
+		summarizeBy: none
+		sourceColumn: list_price
+
+	column contract_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 439742f9-c5a4-4592-91ce-f2aceba3405d
+		summarizeBy: none
+		sourceColumn: contract_price
+
+	column invoiced_unit_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 415d2a61-d2be-4041-b549-60df5d83b601
+		summarizeBy: none
+		sourceColumn: invoiced_unit_price
+
+	column discount_pct
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ef57b6cc-d52c-4e75-a898-3978776e77fc
+		summarizeBy: none
+		sourceColumn: discount_pct
+
+	column discount_source
+		dataType: string
+		lineageTag: d8147c38-3dc7-4a52-9c62-532714dd37ec
+		summarizeBy: none
+		sourceColumn: discount_source
+
+	column approval_code
+		dataType: string
+		lineageTag: f0f4ef4e-a416-49b3-bba8-a9684df2af1e
+		summarizeBy: none
+		sourceColumn: approval_code
+
+	column is_breach
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a329a89-ca05-49ed-b7d1-ea98c7198c3b
+		summarizeBy: none
+		sourceColumn: is_breach
+
+	column freight_known
+		dataType: int64
+		formatString: 0
+		lineageTag: 077d9693-f789-4ed4-8a0e-3bb501755a41
+		summarizeBy: none
+		sourceColumn: freight_known
+
+	column list_revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: d5ce4d8f-3360-4bba-9712-c2f99306a280
+		summarizeBy: none
+		sourceColumn: list_revenue
+
+	column tier_discount_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 71ad6243-5437-4d25-8c17-2477ad1159b0
+		summarizeBy: none
+		sourceColumn: tier_discount_amt
+
+	column contract_revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 85208c28-6c07-4383-a230-d1e3105f0c7c
+		summarizeBy: none
+		sourceColumn: contract_revenue
+
+	column drift_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3253cf45-e83c-4e05-b480-ddebeb4c42a6
+		summarizeBy: none
+		sourceColumn: drift_amt
+
+	column gross_invoiced
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 559d6fd3-5948-4dd6-9192-8cbb001f8eaa
+		summarizeBy: none
+		sourceColumn: gross_invoiced
+
+	column authorized_disc_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 1cdb2c0b-3d8f-4889-8d10-2172cd3672f7
+		summarizeBy: none
+		sourceColumn: authorized_disc_amt
+
+	column unauth_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e15dee0f-dd56-4cce-aa5c-98f746702a57
+		summarizeBy: none
+		sourceColumn: unauth_amt
+
+	column net_amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 393964e9-c1ce-4989-8463-cec1a78a5447
+		summarizeBy: none
+		sourceColumn: net_amount
+
+	column contract_rebate_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 4b07a8ec-f9e6-48f5-84c0-361b131854ec
+		summarizeBy: none
+		sourceColumn: contract_rebate_amt
+
+	column excess_rebate_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: c6e78c88-d83d-4b6d-ac26-2a1897d24e55
+		summarizeBy: none
+		sourceColumn: excess_rebate_amt
+
+	column absorbed_freight_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: eda9e9dc-17dd-44cf-a1b0-6dc3acdc4e55
+		summarizeBy: none
+		sourceColumn: absorbed_freight_amt
+
+	column unbilled_freight_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e92f1d96-fc64-419c-8bda-90f3e58f8d2e
+		summarizeBy: none
+		sourceColumn: unbilled_freight_amt
+
+	column total_leakage_amt
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 80ae1afb-6964-41c2-af29-98a3eb59adc0
+		summarizeBy: none
+		sourceColumn: total_leakage_amt
+
+	column pocket_revenue
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 94685134-7d20-4c65-a5b7-117a528cccdf
+		summarizeBy: none
+		sourceColumn: pocket_revenue
+
+	column cost_of_goods
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ebc8ebba-2577-4bc3-a0d0-8e57b6698249
+		summarizeBy: none
+		sourceColumn: cost_of_goods
+
+	column pocket_margin
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 1b7f41e1-4bb6-408f-84fa-daf61f63e9d3
+		summarizeBy: none
+		sourceColumn: pocket_margin
+
+	partition fact_line_economics = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_line_economics.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"invoice_line_key", Int64.Type}, {"invoice_no", type text}, {"line_no", Int64.Type}, {"invoice_date_key", Int64.Type}, {"rebate_date_key", Int64.Type}, {"customer_key", Int64.Type}, {"product_key", Int64.Type}, {"rep_key", Int64.Type}, {"quantity", Int64.Type}, {"is_return", Int64.Type}, {"list_price", type number}, {"contract_price", type number}, {"invoiced_unit_price", type number}, {"discount_pct", type number}, {"discount_source", type text}, {"approval_code", type text}, {"is_breach", Int64.Type}, {"freight_known", Int64.Type}, {"list_revenue", type number}, {"tier_discount_amt", type number}, {"contract_revenue", type number}, {"drift_amt", type number}, {"gross_invoiced", type number}, {"authorized_disc_amt", type number}, {"unauth_amt", type number}, {"net_amount", type number}, {"contract_rebate_amt", type number}, {"excess_rebate_amt", type number}, {"absorbed_freight_amt", type number}, {"unbilled_freight_amt", type number}, {"total_leakage_amt", type number}, {"pocket_revenue", type number}, {"cost_of_goods", type number}, {"pocket_margin", type number}}, "en-US")
+				in
+				    Typed
+

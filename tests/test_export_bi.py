@@ -131,6 +131,30 @@ def test_accounts_above_the_price_limit_can_be_rebuilt_from_the_fact_csv(star, s
     assert g["accounts_above_limit_at_full_recovery"] == above.sum() > 0
 
 
+def test_leakage_by_year_can_be_rebuilt_and_is_rising(star, summaries):
+    by_year = summaries["leakage"]["by_year"]
+    year = (star.invoice_date_key // 10_000).astype(str)
+    sums = star.groupby(year)[["total_leakage_amt", "contract_revenue", "drift_amt"]].sum()
+    assert set(by_year) == set(sums.index) == {"2024", "2025"}
+    for y, row in sums.iterrows():
+        assert by_year[y]["amount"] == pytest.approx(row.total_leakage_amt, abs=0.01)
+        assert by_year[y]["rate"] == pytest.approx(row.total_leakage_amt / row.contract_revenue, abs=2e-6)
+        assert by_year[y]["price_drift"] == pytest.approx(row.drift_amt, abs=0.01)
+    assert by_year["2025"]["rate"] > by_year["2024"]["rate"]          # the README says it is rising
+
+
+def test_power_bi_script_has_every_measure_in_the_spec():
+    def squash(text):
+        return re.sub(r"\s+", "", text)
+    spec = SPEC_TEMPLATE.read_text(encoding="utf-8")
+    script = (ROOT / "dashboard" / "measures.tmdl").read_text(encoding="utf-8")
+    measures = re.findall(r"```dax\n(.+?)```", spec, re.DOTALL) + re.findall(r"`([A-Z][\w ]+ = SUM\([^`]+)`", spec)
+    assert len(measures) >= 20
+    for m in measures:
+        name, body = m.split("=", 1)
+        assert squash(f"measure '{name.strip()}' = {body}") in squash(script), name
+
+
 def test_leakage_types_add_up_to_the_kpi_total(summaries):
     by_type = summaries["leakage"]["by_type"].values()
     assert sum(t["amount"] for t in by_type) == pytest.approx(summaries["kpis"]["total_leakage_amt"], abs=0.02)

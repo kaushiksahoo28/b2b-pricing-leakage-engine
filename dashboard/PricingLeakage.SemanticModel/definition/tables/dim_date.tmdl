@@ -1,0 +1,83 @@
+table dim_date
+	lineageTag: 474ce12c-3cf4-432c-b78e-5e1218377ebb
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 68092bcc-e123-44b7-a32e-121898398b36
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column full_date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 6ebb6eeb-fd5e-4551-aaa7-89f08971728b
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 28dd8872-f653-4397-844b-fdd1c34f38c6
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: f6f3aace-2712-430e-9303-725f2db29d8d
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: 93cda9b8-8c56-4d6b-9fde-0fb580f81ccf
+		summarizeBy: none
+		sourceColumn: month
+
+	column month_name
+		dataType: string
+		lineageTag: 7ec86e69-2bca-4c98-9691-343396572169
+		summarizeBy: none
+		sourceColumn: month_name
+
+	column yr_month
+		dataType: string
+		lineageTag: 238c1a7b-153d-4150-ac90-50ec51c76b26
+		summarizeBy: none
+		sourceColumn: yr_month
+
+	column is_month_end
+		dataType: int64
+		formatString: 0
+		lineageTag: 8764ecde-895b-467c-8ffb-49038e586d44
+		summarizeBy: none
+		sourceColumn: is_month_end
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: eea2d028-a430-4801-bd11-53abd0237323
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"date_key", Int64.Type}, {"full_date", type date}, {"year", Int64.Type}, {"quarter", Int64.Type}, {"month", Int64.Type}, {"month_name", type text}, {"yr_month", type text}, {"is_month_end", Int64.Type}}, "en-US"),
+				    Month = Table.AddColumn(Typed, "month_start", each Date.StartOfMonth([full_date]), type date)
+				in
+				    Month
+

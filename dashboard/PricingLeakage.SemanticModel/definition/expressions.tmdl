@@ -1,0 +1,6 @@
+/// Folder that holds the CSV files written by src/export_bi.py. Keep the final backslash.
+expression DataFolder = "D:\Projects\b2b-pricing-leakage-engine\data\processed\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 73e22e8c-0f3e-47b8-9e65-0e4e3c126f32
+
+	annotation PBI_ResultType = Text
+
