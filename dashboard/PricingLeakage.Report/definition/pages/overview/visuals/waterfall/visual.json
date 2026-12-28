@@ -129,7 +129,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#7A8896'"
+                      "Value": "'#F47230'"
                     }
                   }
                 }
@@ -211,7 +211,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'From contract margin to pocket margin'"
+                  "Value": "'What leakage takes out of margin'"
                 }
               }
             },
@@ -263,7 +263,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Leakage steps: price drift, unauthorized discount, excess rebate and unbilled freight. The rest is contractual or approved'"
+                  "Value": "'Orange steps are leakage. The first bar already allows for contract terms and approved discounts. The last bar is pocket margin'"
                 }
               }
             },

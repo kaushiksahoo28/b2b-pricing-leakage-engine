@@ -226,11 +226,20 @@ Read `guardrails[max_safe_price_increase_pct]` and `guardrails[max_safe_discount
 
 ## 10. Waterfall in Power BI
 
-The visual adds its own final total, so give it one starting bar and the deductions. Starting from contract margin keeps the leakage steps large enough to see. Add two calculated columns to `margin_waterfall`:
+The visual uses one colour for every falling step, so only leakage should fall. Put the allowed deductions (approved discounts, contract rebates and freight absorbed by terms) in the opening bar. Add two calculated columns to `margin_waterfall`:
 
 ```
-Chart Step = IF(margin_waterfall[step_no] IN {3, 13}, "Contract margin", margin_waterfall[step_name])
-Chart Order = IF(margin_waterfall[step_no] IN {3, 13}, 3, margin_waterfall[step_no])
+Chart Step = IF(margin_waterfall[step_no] IN {3, 5, 8, 10, 13}, "Margin with no leakage", margin_waterfall[step_name])
+Chart Order = IF(margin_waterfall[step_no] IN {3, 5, 8, 10, 13}, 3, margin_waterfall[step_no])
 ```
 
-Sort `Chart Step` by `Chart Order`. Put `Chart Step` on Category and the sum of `amount` on Y-axis. Filter `step_no` to 3, 4, 5, 6, 8, 9, 10, 11 and 13. The total bar should equal pocket margin, $57,930,807.
+Sort `Chart Step` by `Chart Order`. Put `Chart Step` on Category and the sum of `amount` on Y-axis. Filter `step_no` to 3, 4, 5, 6, 8, 9, 10, 11 and 13. The visual adds the total bar, which should equal pocket margin, $57,930,807. For the allowed deductions step by step, see [the full waterfall](../outputs/charts/waterfall.png).
+
+## 11. Modelling limits
+
+These add to the main limitations in the [README](../README.md#limitations).
+
+- **Customer reaction is simplified.** All recovered leakage, including rebates and freight, is treated as a price increase.
+- **Tiers are fixed.** Accounts never change tier, so contract prices are easier to check than in practice.
+- **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.
+- **Some freight cannot be judged.** 1,201 lines that should carry freight have no billing data. They are left out of leakage.

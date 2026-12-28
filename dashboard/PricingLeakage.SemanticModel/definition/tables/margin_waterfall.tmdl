@@ -1,7 +1,7 @@
 table margin_waterfall
 	lineageTag: f1b9bda7-af61-497b-bbd9-888141df4eb4
 
-	/// Skips subtotals, because the visual adds its own total. Steps 3 and 13 form the opening bar.
+	/// Skips subtotals, because the visual adds its own total. Steps 3, 5, 8, 10 and 13 form the opening bar, so only leakage falls.
 	measure 'Waterfall Amount' = CALCULATE(SUM(margin_waterfall[amount]), margin_waterfall[step_no] IN {3, 4, 5, 6, 8, 9, 10, 11, 13})
 		formatString: \$#,0;-\$#,0;\$0
 		lineageTag: 9125eb41-b5f0-4e23-b17f-790d030d6895
@@ -73,8 +73,8 @@ table margin_waterfall
 				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
 				    Blanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers)),
 				    Typed = Table.TransformColumnTypes(Blanks, {{"yr_month", type text}, {"tier", type text}, {"region", type text}, {"step_no", Int64.Type}, {"step_name", type text}, {"step_type", type text}, {"amount", type number}}, "en-US"),
-				    Step = Table.AddColumn(Typed, "chart_step", each if List.Contains({3, 13}, [step_no]) then "Contract margin" else [step_name], type text),
-				    Order = Table.AddColumn(Step, "chart_order", each if [step_no] = 13 then 3 else [step_no], Int64.Type)
+				    Step = Table.AddColumn(Typed, "chart_step", each if List.Contains({3, 5, 8, 10, 13}, [step_no]) then "Margin with no leakage" else [step_name], type text),
+				    Order = Table.AddColumn(Step, "chart_order", each if List.Contains({3, 5, 8, 10, 13}, [step_no]) then 3 else [step_no], Int64.Type)
 				in
 				    Order
 

@@ -32,6 +32,8 @@ def scratch_database(suffix: str = ""):
     try:
         connection = get_connection(database=name)
     except SystemExit as err:
+        if os.getenv("REQUIRE_MYSQL"):       # set in GitHub Actions, so a missing server cannot pass unnoticed
+            pytest.fail(str(err))
         pytest.skip(str(err))
     with connection.cursor() as cur:            # always start from an empty database
         cur.execute(f"DROP DATABASE {name}")
