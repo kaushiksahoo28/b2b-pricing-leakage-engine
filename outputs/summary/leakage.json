@@ -203,5 +203,119 @@
         "breach_rate": 0.498898
       }
     ]
-  }
+  },
+  "by_rep": [
+    {
+      "rep_id": "R15",
+      "name": "Liam Thorne",
+      "amount": 598657.26,
+      "unauthorized": 342747.85,
+      "other": 255909.41
+    },
+    {
+      "rep_id": "R05",
+      "name": "Felix Arden",
+      "amount": 583437.53,
+      "unauthorized": 357570.25,
+      "other": 225867.28
+    },
+    {
+      "rep_id": "R11",
+      "name": "Pavel Stroud",
+      "amount": 491976.88,
+      "unauthorized": 353305.9,
+      "other": 138670.98
+    },
+    {
+      "rep_id": "R07",
+      "name": "Elena Frost",
+      "amount": 379228.78,
+      "unauthorized": 297486.76,
+      "other": 81742.02
+    },
+    {
+      "rep_id": "R08",
+      "name": "Carla Voss",
+      "amount": 333521.64,
+      "unauthorized": 80358.34,
+      "other": 253163.3
+    },
+    {
+      "rep_id": "R16",
+      "name": "Adela Marsh",
+      "amount": 315223.56,
+      "unauthorized": 135278.56,
+      "other": 179945.0
+    },
+    {
+      "rep_id": "R12",
+      "name": "Irene Calder",
+      "amount": 312925.34,
+      "unauthorized": 123080.52,
+      "other": 189844.82
+    },
+    {
+      "rep_id": "R04",
+      "name": "Bruno Keane",
+      "amount": 292689.75,
+      "unauthorized": 119780.57,
+      "other": 172909.18
+    },
+    {
+      "rep_id": "R01",
+      "name": "Olga Brandt",
+      "amount": 269121.85,
+      "unauthorized": 76302.63,
+      "other": 192819.22
+    },
+    {
+      "rep_id": "R06",
+      "name": "Mira Solano",
+      "amount": 255270.92,
+      "unauthorized": 74186.48,
+      "other": 181084.44
+    },
+    {
+      "rep_id": "R02",
+      "name": "Jonas Reeve",
+      "amount": 221815.08,
+      "unauthorized": 81652.08,
+      "other": 140163.0
+    },
+    {
+      "rep_id": "R10",
+      "name": "Gina Holt",
+      "amount": 218182.28,
+      "unauthorized": 66271.67,
+      "other": 151910.61
+    },
+    {
+      "rep_id": "R13",
+      "name": "Nikhil Bose",
+      "amount": 184252.98,
+      "unauthorized": 78833.65,
+      "other": 105419.33
+    },
+    {
+      "rep_id": "R09",
+      "name": "Hugo Lindt",
+      "amount": 181267.96,
+      "unauthorized": 78787.38,
+      "other": 102480.58
+    },
+    {
+      "rep_id": "R14",
+      "name": "Devin Oakes",
+      "amount": 178685.98,
+      "unauthorized": 73608.14,
+      "other": 105077.84
+    },
+    {
+      "rep_id": "R03",
+      "name": "Kavya Menon",
+      "amount": 122526.76,
+      "unauthorized": 57929.57,
+      "other": 64597.19
+    }
+  ]
 }

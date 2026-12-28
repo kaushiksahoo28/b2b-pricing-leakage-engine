@@ -9,6 +9,7 @@ Then run the pipeline without `generate_data.py` and `reconcile.py`, which only 
 ```bash
 python src/load_mysql.py
 python src/export_bi.py
+python src/build_page.py
 python src/run_questions.py
 python src/generate_memo.py --dry-run
 ```

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<!-- docs/index.html is generated from src/page.template.html by src/build_page.py. Edit the template, not the page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B pricing leakage dashboard</title>
+<meta name="description" content="Where a B2B distributor loses margin outside its own pricing rules, and how much is worth winning back. Synthetic data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23b8b8b8' d='M1 2h4v12H1z'/%3E%3Cpath fill='%23f47230' d='M6 2h4v4H6z'/%3E%3Cpath fill='%23257de0' d='M11 6h4v8h-4z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --ink: #191919; --muted: #5a6068; --line: #dfe2e6; --page: #f4f5f7; --panel: #fff;
+  --blue: #257de0; --blue-text: #1b5fad; --orange: #f47230; --grey: #b8b8b8; --slate: #5c6b7a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+header, main, footer { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 28px; }
+h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.2; text-wrap: balance; }
+h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--blue-text); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.byline { margin-bottom: 8px; }
+.note { margin: 16px 0; padding: 10px 14px; background: #e8f1fc; border-left: 4px solid var(--blue); max-width: none; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.links a { padding: 10px 16px; border: 1px solid var(--blue-text); border-radius: 6px; background: var(--panel); font-weight: 600; text-decoration: none; }
+.links a:first-child { background: var(--blue-text); color: #fff; }
+.links a:hover { text-decoration: underline; }
+section { margin: 16px 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+section > p, #recovery .chart + p { max-width: 100ch; }
+section > p, .muted { color: var(--muted); font-size: .94rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+#headline { padding: 0; border: 0; background: none; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
+.cards div { display: flex; flex-direction: column; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.cards dt { font-weight: 600; font-size: .94rem; }
+.cards dd { margin: 0; color: var(--muted); font-size: .88rem; }
+.cards .big { margin: 2px 0; color: var(--ink); font-size: 2rem; font-weight: 600; line-height: 1.25; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0; font-size: .9rem; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; background: var(--key); vertical-align: -1px; }
+.chart li, .axis-row { display: grid; align-items: center; column-gap: 14px; grid-template-columns: 180px 1fr 76px; }
+.chart .name { grid-area: auto / 1; }
+.chart .track { grid-area: auto / 2; }
+.chart .amount { grid-area: auto / 3; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart li { grid-auto-flow: dense; padding: 5px 0; }
+.track { position: relative; height: 24px; border-left: 1px solid #9aa0a6; }
+.bar { position: absolute; top: 0; bottom: 0; }
+.neutral { background: var(--grey); }
+.leak { background: var(--orange); }
+.margin { background: var(--blue); }
+.lost { background: var(--slate); }
+.axis { position: relative; grid-column: 2; height: 22px; margin-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+.axis span { position: absolute; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+
+#reps .chart li, #reps .legend { font-size: .94rem; }
+#reps .chart li { grid-template-columns: 130px 1fr 70px 150px; padding: 3px 0; }
+#reps .track { height: 18px; }
+#reps .bar + .bar { border-left: 2px solid var(--panel); }
+#reps .detail { grid-area: auto / 4; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+table { width: 100%; margin-top: 12px; border-collapse: collapse; }
+th, td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+th:first-child { text-align: left; }
+thead th { color: var(--muted); font-size: .88rem; vertical-align: bottom; }
+tbody th { font-weight: 600; }
+tbody tr:last-child > * { border-bottom: 0; }
+small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; }
+td + td, thead th + th + th { width: 30%; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 16px 0; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0 0 6px; font-weight: 600; font-size: .94rem; }
+.options { display: flex; border: 1px solid #8a929b; border-radius: 6px; overflow: hidden; }
+.options label { position: relative; flex: 1; cursor: pointer; }
+.options label + label { border-left: 1px solid #8a929b; }
+.options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.options span { display: block; padding: 10px 14px; text-align: center; }
+.options input:checked + span { background: var(--blue-text); color: #fff; font-weight: 600; }
+.options input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -5px; }
+#recovery .net { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+#recovery .net .amount { font-size: 1.25rem; }
+#recovery .chart + p { margin-top: 12px; color: var(--ink); font-size: 1rem; }
+#recovery .limits { margin: 14px 0 0; padding-left: 18px; list-style: disc; color: var(--muted); font-size: .94rem; }
+footer { padding-top: 8px; padding-bottom: 40px; }
+footer p { margin-top: 14px; }
+
+@media (max-width: 700px) {
+  header { padding-top: 20px; }
+  section { padding: 16px; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cards div { padding: 12px; }
+  .cards .big { font-size: 1.6rem; }
+  .links a { flex: 1 1 100%; text-align: center; }
+  .chart li, #reps .chart li { grid-template-columns: 1fr auto; padding: 7px 0; row-gap: 4px; }
+  .chart .name { grid-area: 1 / 1; }
+  .chart .amount { grid-area: 1 / 2; }
+  .chart .track { grid-area: 2 / 1 / auto / 3; }
+  .axis-row { grid-template-columns: 1fr; }
+  .axis { grid-column: 1; }
+  #reps .chart li { grid-template-columns: 1fr auto auto; column-gap: 10px; }
+  #reps .detail { grid-area: 1 / 2; font-size: .86rem; }
+  #reps .amount { grid-area: 1 / 3; min-width: 3.4em; }
+  #reps .track { grid-area: 2 / 1 / auto / 4; height: 14px; }
+  .controls, fieldset { width: 100%; }
+  .options span { padding: 11px 4px; }
+}
+@media print { .controls, .links { display: none; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Where a distributor loses margin outside its own pricing rules</h1>
+<p class="byline">Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a></p>
+<p>{{kpis.invoice_lines|int}} invoice lines, {{kpis.accounts|int}} accounts, {{kpis.first_month}} to {{kpis.last_month}}.</p>
+<p class="note"><strong>The data is synthetic.</strong> Leakage rates are generator settings, not market evidence. This page shows the method.</p>
+<nav class="links" aria-label="Project links">
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
+</nav>
+</header>
+
+<main>
+<section id="headline" aria-label="Headline figures">
+<dl class="cards">
+<div><dt>Total leakage</dt><dd class="big">{{kpis.total_leakage_amt|usdm}}</dd><dd>over {{kpis.months|int}} months</dd></div>
+<div><dt>Leakage rate</dt><dd class="big">{{kpis.leakage_rate|pct2}}</dd><dd>of contract revenue</dd></div>
+<div><dt>Pocket margin</dt><dd class="big">{{kpis.pocket_margin_pct|pct2}}</dd><dd>of pocket revenue, after leakage</dd></div>
+<div><dt>Worth recovering</dt><dd class="big">{{recovery.scenarios.base.r100.net|usdm}}</dd><dd>base case, after customers react</dd></div>
+</dl>
+</section>
+
+<section id="waterfall">
+<h2>What leakage takes out of margin</h2>
+<p>Pocket margin is what the distributor keeps after discounts, rebates, freight and the cost of goods.</p>
+<p>The first bar already allows for contract terms and approved discounts, so every step down is leakage.</p>
+<div class="legend"><span style="--key:var(--orange)">Leakage</span><span style="--key:var(--grey)">Margin with no leakage</span><span style="--key:var(--blue)">Pocket margin</span></div>
+<ul class="chart">
+{{page.waterfall}}
+</ul>
+<div class="axis-row" aria-hidden="true"><div class="axis">{{page.axis}}</div></div>
+</section>
+
+<section id="reps">
+<h2>Leakage by sales rep</h2>
+<p>{{leakage.top_unauthorized_reps.count|int}} of {{leakage.top_unauthorized_reps.total_reps|int}} reps account for {{leakage.top_unauthorized_reps.share|pct}} of unauthorized discounts. The figure in bold is each rep's total leakage.</p>
+<div class="legend"><span style="--key:var(--orange)">Unauthorized discounts</span><span style="--key:var(--grey)">Other leakage</span></div>
+<ul class="chart">
+{{page.reps}}
+</ul>
+</section>
+
+<section id="accounts">
+<h2>Top {{leakage.top_accounts_count|int}} accounts by leakage</h2>
+<p>Together they make up {{kpis.top10_account_share|pct}} of all leakage. The rate is leakage as a share of the account's contract revenue.</p>
+<table>
+<thead><tr><th scope="col">Account</th><th scope="col">Leakage</th><th scope="col">Rate</th></tr></thead>
+<tbody>
+{{page.accounts}}
+</tbody>
+</table>
+</section>
+
+<section id="recovery">
+<h2>What is worth winning back</h2>
+<p>Charging customers more costs some volume and some customers. Choose how strongly they react and how much leakage is recovered.</p>
+<div class="controls">
+<fieldset><legend>Scenario</legend><div class="options">
+{{page.scenario_options}}
+</div></fieldset>
+<fieldset><legend>Share of leakage recovered</legend><div class="options">
+{{page.share_options}}
+</div></fieldset>
+</div>
+<noscript><p>Turn on JavaScript to use these controls.</p></noscript>
+<div aria-live="polite">
+<ul class="chart">
+<li><span class="name">Leakage recovered</span><span class="amount" id="gross"></span><span class="track"><i class="bar neutral" id="gross-bar"></i></span></li>
+<li><span class="name">Lost to lower volume</span><span class="amount" id="volume_loss"></span><span class="track"><i class="bar lost" id="volume_loss-bar"></i></span></li>
+<li><span class="name">Lost to churn</span><span class="amount" id="churn_loss"></span><span class="track"><i class="bar lost" id="churn_loss-bar"></i></span></li>
+<li class="net"><span class="name"><strong>Net gain</strong></span><span class="amount" id="net"></span><span class="track"><i class="bar margin" id="net-bar"></i></span></li>
+</ul>
+<p>That is <strong id="net_per_year"></strong> a year. Across all scenarios, the net gain at this share is <span id="low"></span> to <span id="high"></span>.</p>
+</div>
+<ul class="limits">
+<li>Amounts cover all {{kpis.months|int}} months and assume the recovery happens at once.</li>
+<li>Recovering everything would raise the average price by more than the recommended {{recovery.guardrail.max_price_increase|pct}} limit for {{recovery.guardrail.accounts_above_limit_at_full_recovery|int}} of {{recovery.churn.accounts|int}} accounts.</li>
+<li>Churn is uncertain. Only {{recovery.churn.accounts_lost|int}} accounts stopped buying, and the evidence is {{recovery.churn.evidence}}.</li>
+</ul>
+</section>
+</main>
+
+<footer>
+<nav class="links" aria-label="Project links">
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
+</nav>
+<p>Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a></p>
+<p class="muted">Synthetic data. Every figure is filled in by the pipeline; none is typed by hand.</p>
+</footer>
+
+<script type="application/json" id="recovery-data">{{page.recovery_data}}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("recovery-data").textContent);
+const chosen = (group) => document.querySelector(`input[name="${group}"]:checked`).value;
+const byId = (id) => document.getElementById(id);
+// The scale is fixed at the largest amount, so bars can be compared as the controls change.
+const scale = Math.max(...Object.values(data).flatMap((shares) => Object.values(shares).map((r) => r.gross.value)));
+
+function place(id, left, width) {
+  byId(id + "-bar").style.left = (left / scale) * 100 + "%";
+  byId(id + "-bar").style.width = (width / scale) * 100 + "%";
+}
+
+function update() {
+  const share = chosen("share");
+  const result = data[chosen("scenario")][share];
+  for (const id of ["gross", "volume_loss", "churn_loss", "net", "net_per_year"]) byId(id).textContent = result[id].text;
+  place("gross", 0, result.gross.value);
+  place("volume_loss", result.gross.value - result.volume_loss.value, result.volume_loss.value);
+  place("churn_loss", result.net.value, result.churn_loss.value);
+  place("net", 0, result.net.value);
+  const nets = Object.values(data).map((shares) => shares[share].net).sort((a, b) => a.value - b.value);
+  byId("low").textContent = nets[0].text;
+  byId("high").textContent = nets[nets.length - 1].text;
+}
+
+document.querySelectorAll(".controls input").forEach((input) => input.addEventListener("change", update));
+update();
+</script>
+</body>
+</html>

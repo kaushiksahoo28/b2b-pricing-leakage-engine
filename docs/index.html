@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<!-- docs/index.html is generated from src/page.template.html by src/build_page.py. Edit the template, not the page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B pricing leakage dashboard</title>
+<meta name="description" content="Where a B2B distributor loses margin outside its own pricing rules, and how much is worth winning back. Synthetic data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23b8b8b8' d='M1 2h4v12H1z'/%3E%3Cpath fill='%23f47230' d='M6 2h4v4H6z'/%3E%3Cpath fill='%23257de0' d='M11 6h4v8h-4z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --ink: #191919; --muted: #5a6068; --line: #dfe2e6; --page: #f4f5f7; --panel: #fff;
+  --blue: #257de0; --blue-text: #1b5fad; --orange: #f47230; --grey: #b8b8b8; --slate: #5c6b7a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+header, main, footer { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 28px; }
+h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.2; text-wrap: balance; }
+h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--blue-text); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.byline { margin-bottom: 8px; }
+.note { margin: 16px 0; padding: 10px 14px; background: #e8f1fc; border-left: 4px solid var(--blue); max-width: none; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.links a { padding: 10px 16px; border: 1px solid var(--blue-text); border-radius: 6px; background: var(--panel); font-weight: 600; text-decoration: none; }
+.links a:first-child { background: var(--blue-text); color: #fff; }
+.links a:hover { text-decoration: underline; }
+section { margin: 16px 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+section > p, #recovery .chart + p { max-width: 100ch; }
+section > p, .muted { color: var(--muted); font-size: .94rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+#headline { padding: 0; border: 0; background: none; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
+.cards div { display: flex; flex-direction: column; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.cards dt { font-weight: 600; font-size: .94rem; }
+.cards dd { margin: 0; color: var(--muted); font-size: .88rem; }
+.cards .big { margin: 2px 0; color: var(--ink); font-size: 2rem; font-weight: 600; line-height: 1.25; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0; font-size: .9rem; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; background: var(--key); vertical-align: -1px; }
+.chart li, .axis-row { display: grid; align-items: center; column-gap: 14px; grid-template-columns: 180px 1fr 76px; }
+.chart .name { grid-area: auto / 1; }
+.chart .track { grid-area: auto / 2; }
+.chart .amount { grid-area: auto / 3; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart li { grid-auto-flow: dense; padding: 5px 0; }
+.track { position: relative; height: 24px; border-left: 1px solid #9aa0a6; }
+.bar { position: absolute; top: 0; bottom: 0; }
+.neutral { background: var(--grey); }
+.leak { background: var(--orange); }
+.margin { background: var(--blue); }
+.lost { background: var(--slate); }
+.axis { position: relative; grid-column: 2; height: 22px; margin-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+.axis span { position: absolute; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+
+#reps .chart li, #reps .legend { font-size: .94rem; }
+#reps .chart li { grid-template-columns: 130px 1fr 70px 150px; padding: 3px 0; }
+#reps .track { height: 18px; }
+#reps .bar + .bar { border-left: 2px solid var(--panel); }
+#reps .detail { grid-area: auto / 4; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+table { width: 100%; margin-top: 12px; border-collapse: collapse; }
+th, td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+th:first-child { text-align: left; }
+thead th { color: var(--muted); font-size: .88rem; vertical-align: bottom; }
+tbody th { font-weight: 600; }
+tbody tr:last-child > * { border-bottom: 0; }
+small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; }
+td + td, thead th + th + th { width: 30%; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 16px 0; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0 0 6px; font-weight: 600; font-size: .94rem; }
+.options { display: flex; border: 1px solid #8a929b; border-radius: 6px; overflow: hidden; }
+.options label { position: relative; flex: 1; cursor: pointer; }
+.options label + label { border-left: 1px solid #8a929b; }
+.options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.options span { display: block; padding: 10px 14px; text-align: center; }
+.options input:checked + span { background: var(--blue-text); color: #fff; font-weight: 600; }
+.options input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -5px; }
+#recovery .net { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+#recovery .net .amount { font-size: 1.25rem; }
+#recovery .chart + p { margin-top: 12px; color: var(--ink); font-size: 1rem; }
+#recovery .limits { margin: 14px 0 0; padding-left: 18px; list-style: disc; color: var(--muted); font-size: .94rem; }
+footer { padding-top: 8px; padding-bottom: 40px; }
+footer p { margin-top: 14px; }
+
+@media (max-width: 700px) {
+  header { padding-top: 20px; }
+  section { padding: 16px; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cards div { padding: 12px; }
+  .cards .big { font-size: 1.6rem; }
+  .links a { flex: 1 1 100%; text-align: center; }
+  .chart li, #reps .chart li { grid-template-columns: 1fr auto; padding: 7px 0; row-gap: 4px; }
+  .chart .name { grid-area: 1 / 1; }
+  .chart .amount { grid-area: 1 / 2; }
+  .chart .track { grid-area: 2 / 1 / auto / 3; }
+  .axis-row { grid-template-columns: 1fr; }
+  .axis { grid-column: 1; }
+  #reps .chart li { grid-template-columns: 1fr auto auto; column-gap: 10px; }
+  #reps .detail { grid-area: 1 / 2; font-size: .86rem; }
+  #reps .amount { grid-area: 1 / 3; min-width: 3.4em; }
+  #reps .track { grid-area: 2 / 1 / auto / 4; height: 14px; }
+  .controls, fieldset { width: 100%; }
+  .options span { padding: 11px 4px; }
+}
+@media print { .controls, .links { display: none; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Where a distributor loses margin outside its own pricing rules</h1>
+<p class="byline">Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a></p>
+<p>55,173 invoice lines, 150 accounts, January 2024 to December 2025.</p>
+<p class="note"><strong>The data is synthetic.</strong> Leakage rates are generator settings, not market evidence. This page shows the method.</p>
+<nav class="links" aria-label="Project links">
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
+</nav>
+</header>
+
+<main>
+<section id="headline" aria-label="Headline figures">
+<dl class="cards">
+<div><dt>Total leakage</dt><dd class="big">$4.94M</dd><dd>over 24 months</dd></div>
+<div><dt>Leakage rate</dt><dd class="big">2.09%</dd><dd>of contract revenue</dd></div>
+<div><dt>Pocket margin</dt><dd class="big">26.64%</dd><dd>of pocket revenue, after leakage</dd></div>
+<div><dt>Worth recovering</dt><dd class="big">$3.01M</dd><dd>base case, after customers react</dd></div>
+</dl>
+</section>
+
+<section id="waterfall">
+<h2>What leakage takes out of margin</h2>
+<p>Pocket margin is what the distributor keeps after discounts, rebates, freight and the cost of goods.</p>
+<p>The first bar already allows for contract terms and approved discounts, so every step down is leakage.</p>
+<div class="legend"><span style="--key:var(--orange)">Leakage</span><span style="--key:var(--grey)">Margin with no leakage</span><span style="--key:var(--blue)">Pocket margin</span></div>
+<ul class="chart">
+<li><span class="name">Margin with no leakage</span><span class="amount">$62.87M</span><span class="track"><i class="bar neutral" style="left:0.0000%;width:100.0000%"></i></span></li>
+<li><span class="name">Off-tier price drift</span><span class="amount">−$0.96M</span><span class="track"><i class="bar leak" style="left:98.4665%;width:1.5335%"></i></span></li>
+<li><span class="name">Unauthorized discounts</span><span class="amount">−$2.40M</span><span class="track"><i class="bar leak" style="left:94.6536%;width:3.8129%"></i></span></li>
+<li><span class="name">Excess rebates</span><span class="amount">−$0.53M</span><span class="track"><i class="bar leak" style="left:93.8175%;width:0.8361%"></i></span></li>
+<li><span class="name">Unbilled freight</span><span class="amount">−$1.05M</span><span class="track"><i class="bar leak" style="left:92.1444%;width:1.6731%"></i></span></li>
+<li><span class="name">Pocket margin</span><span class="amount">$57.93M</span><span class="track"><i class="bar margin" style="left:0.0000%;width:92.1444%"></i></span></li>
+</ul>
+<div class="axis-row" aria-hidden="true"><div class="axis"><span style="left:0.0000%">$0</span><span style="left:31.8119%">$20M</span><span style="left:63.6238%">$40M</span><span style="left:95.4356%">$60M</span></div></div>
+</section>
+
+<section id="reps">
+<h2>Leakage by sales rep</h2>
+<p>4 of 16 reps account for 56.4% of unauthorized discounts. The figure in bold is each rep's total leakage.</p>
+<div class="legend"><span style="--key:var(--orange)">Unauthorized discounts</span><span style="--key:var(--grey)">Other leakage</span></div>
+<ul class="chart">
+<li><span class="name">Liam Thorne</span><span class="amount">$599K</span><span class="detail">$343K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:57.2528%"></i><i class="bar neutral" style="left:57.2528%;width:42.7472%"></i></span></li>
+<li><span class="name">Felix Arden</span><span class="amount">$583K</span><span class="detail">$358K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:59.7287%"></i><i class="bar neutral" style="left:59.7287%;width:37.7290%"></i></span></li>
+<li><span class="name">Pavel Stroud</span><span class="amount">$492K</span><span class="detail">$353K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:59.0164%"></i><i class="bar neutral" style="left:59.0164%;width:23.1637%"></i></span></li>
+<li><span class="name">Elena Frost</span><span class="amount">$379K</span><span class="detail">$297K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:49.6923%"></i><i class="bar neutral" style="left:49.6923%;width:13.6542%"></i></span></li>
+<li><span class="name">Carla Voss</span><span class="amount">$334K</span><span class="detail">$80K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:13.4231%"></i><i class="bar neutral" style="left:13.4231%;width:42.2885%"></i></span></li>
+<li><span class="name">Adela Marsh</span><span class="amount">$315K</span><span class="detail">$135K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:22.5970%"></i><i class="bar neutral" style="left:22.5970%;width:30.0581%"></i></span></li>
+<li><span class="name">Irene Calder</span><span class="amount">$313K</span><span class="detail">$123K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:20.5594%"></i><i class="bar neutral" style="left:20.5594%;width:31.7118%"></i></span></li>
+<li><span class="name">Bruno Keane</span><span class="amount">$293K</span><span class="detail">$120K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:20.0082%"></i><i class="bar neutral" style="left:20.0082%;width:28.8828%"></i></span></li>
+<li><span class="name">Olga Brandt</span><span class="amount">$269K</span><span class="detail">$76K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:12.7456%"></i><i class="bar neutral" style="left:12.7456%;width:32.2086%"></i></span></li>
+<li><span class="name">Mira Solano</span><span class="amount">$255K</span><span class="detail">$74K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:12.3921%"></i><i class="bar neutral" style="left:12.3921%;width:30.2484%"></i></span></li>
+<li><span class="name">Jonas Reeve</span><span class="amount">$222K</span><span class="detail">$82K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:13.6392%"></i><i class="bar neutral" style="left:13.6392%;width:23.4129%"></i></span></li>
+<li><span class="name">Gina Holt</span><span class="amount">$218K</span><span class="detail">$66K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:11.0701%"></i><i class="bar neutral" style="left:11.0701%;width:25.3752%"></i></span></li>
+<li><span class="name">Nikhil Bose</span><span class="amount">$184K</span><span class="detail">$79K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:13.1684%"></i><i class="bar neutral" style="left:13.1684%;width:17.6093%"></i></span></li>
+<li><span class="name">Hugo Lindt</span><span class="amount">$181K</span><span class="detail">$79K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:13.1607%"></i><i class="bar neutral" style="left:13.1607%;width:17.1184%"></i></span></li>
+<li><span class="name">Devin Oakes</span><span class="amount">$179K</span><span class="detail">$74K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:12.2955%"></i><i class="bar neutral" style="left:12.2955%;width:17.5523%"></i></span></li>
+<li><span class="name">Kavya Menon</span><span class="amount">$123K</span><span class="detail">$58K <span class="word">unauthorized</span></span><span class="track"><i class="bar leak" style="left:0.0000%;width:9.6766%"></i><i class="bar neutral" style="left:9.6766%;width:10.7903%"></i></span></li>
+</ul>
+</section>
+
+<section id="accounts">
+<h2>Top 10 accounts by leakage</h2>
+<p>Together they make up 25.1% of all leakage. The rate is leakage as a share of the account's contract revenue.</p>
+<table>
+<thead><tr><th scope="col">Account</th><th scope="col">Leakage</th><th scope="col">Rate</th></tr></thead>
+<tbody>
+<tr><th scope="row">Corvane Fabrication<small>Gold · West</small></th><td>$161K</td><td>9.6%</td></tr>
+<tr><th scope="row">Norvell Builders<small>Platinum · East</small></th><td>$150K</td><td>3.7%</td></tr>
+<tr><th scope="row">Norvell Fabrication<small>Gold · West</small></th><td>$148K</td><td>6.7%</td></tr>
+<tr><th scope="row">Keldor Components<small>Platinum · South</small></th><td>$126K</td><td>2.8%</td></tr>
+<tr><th scope="row">Brask Civil Works<small>Gold · North</small></th><td>$122K</td><td>5.6%</td></tr>
+<tr><th scope="row">Eskell Components<small>Gold · West</small></th><td>$117K</td><td>5.9%</td></tr>
+<tr><th scope="row">Lomand Fabrication<small>Gold · North</small></th><td>$111K</td><td>4.6%</td></tr>
+<tr><th scope="row">Harvek Packing<small>Platinum · South</small></th><td>$104K</td><td>3.0%</td></tr>
+<tr><th scope="row">Ostrane Builders<small>Silver · South</small></th><td>$103K</td><td>5.4%</td></tr>
+<tr><th scope="row">Fenwyn Energy Systems<small>Silver · South</small></th><td>$101K</td><td>7.9%</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="recovery">
+<h2>What is worth winning back</h2>
+<p>Charging customers more costs some volume and some customers. Choose how strongly they react and how much leakage is recovered.</p>
+<div class="controls">
+<fieldset><legend>Scenario</legend><div class="options">
+<label><input type="radio" name="scenario" value="pessimistic"><span>Pessimistic</span></label>
+<label><input type="radio" name="scenario" value="base" checked><span>Base</span></label>
+<label><input type="radio" name="scenario" value="optimistic"><span>Optimistic</span></label>
+</div></fieldset>
+<fieldset><legend>Share of leakage recovered</legend><div class="options">
+<label><input type="radio" name="share" value="r25"><span>25%</span></label>
+<label><input type="radio" name="share" value="r50"><span>50%</span></label>
+<label><input type="radio" name="share" value="r75"><span>75%</span></label>
+<label><input type="radio" name="share" value="r100" checked><span>100%</span></label>
+</div></fieldset>
+</div>
+<noscript><p>Turn on JavaScript to use these controls.</p></noscript>
+<div aria-live="polite">
+<ul class="chart">
+<li><span class="name">Leakage recovered</span><span class="amount" id="gross"></span><span class="track"><i class="bar neutral" id="gross-bar"></i></span></li>
+<li><span class="name">Lost to lower volume</span><span class="amount" id="volume_loss"></span><span class="track"><i class="bar lost" id="volume_loss-bar"></i></span></li>
+<li><span class="name">Lost to churn</span><span class="amount" id="churn_loss"></span><span class="track"><i class="bar lost" id="churn_loss-bar"></i></span></li>
+<li class="net"><span class="name"><strong>Net gain</strong></span><span class="amount" id="net"></span><span class="track"><i class="bar margin" id="net-bar"></i></span></li>
+</ul>
+<p>That is <strong id="net_per_year"></strong> a year. Across all scenarios, the net gain at this share is <span id="low"></span> to <span id="high"></span>.</p>
+</div>
+<ul class="limits">
+<li>Amounts cover all 24 months and assume the recovery happens at once.</li>
+<li>Recovering everything would raise the average price by more than the recommended 2.0% limit for 49 of 150 accounts.</li>
+<li>Churn is uncertain. Only 29 accounts stopped buying, and the evidence is too weak to prove or rule out a link between price increases and lost accounts.</li>
+</ul>
+</section>
+</main>
+
+<footer>
+<nav class="links" aria-label="Project links">
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
+<a href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
+</nav>
+<p>Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a></p>
+<p class="muted">Synthetic data. Every figure is filled in by the pipeline; none is typed by hand.</p>
+</footer>
+
+<script type="application/json" id="recovery-data">{
+"pessimistic": {
+"r25": {
+"gross": {
+"value": 1234696.14,
+"text": "$1.23M"
+},
+"volume_loss": {
+"value": 399609.16,
+"text": "−$400K"
+},
+"churn_loss": {
+"value": 164384.69,
+"text": "−$164K"
+},
+"net": {
+"value": 670702.29,
+"text": "$671K"
+},
+"net_per_year": {
+"value": 335351.14,
+"text": "$335K"
+}
+},
+"r50": {
+"gross": {
+"value": 2469392.27,
+"text": "$2.47M"
+},
+"volume_loss": {
+"value": 865720.77,
+"text": "−$866K"
+},
+"churn_loss": {
+"value": 362054.63,
+"text": "−$362K"
+},
+"net": {
+"value": 1241616.88,
+"text": "$1.24M"
+},
+"net_per_year": {
+"value": 620808.44,
+"text": "$621K"
+}
+},
+"r75": {
+"gross": {
+"value": 3704088.41,
+"text": "$3.70M"
+},
+"volume_loss": {
+"value": 1390389.96,
+"text": "−$1.39M"
+},
+"churn_loss": {
+"value": 598278.45,
+"text": "−$598K"
+},
+"net": {
+"value": 1715420.0,
+"text": "$1.72M"
+},
+"net_per_year": {
+"value": 857710.0,
+"text": "$858K"
+}
+},
+"r100": {
+"gross": {
+"value": 4938784.55,
+"text": "$4.94M"
+},
+"volume_loss": {
+"value": 1966967.93,
+"text": "−$1.97M"
+},
+"churn_loss": {
+"value": 881112.2,
+"text": "−$881K"
+},
+"net": {
+"value": 2090704.42,
+"text": "$2.09M"
+},
+"net_per_year": {
+"value": 1045352.21,
+"text": "$1.05M"
+}
+}
+},
+"base": {
+"r25": {
+"gross": {
+"value": 1234696.14,
+"text": "$1.23M"
+},
+"volume_loss": {
+"value": 370735.87,
+"text": "−$371K"
+},
+"churn_loss": {
+"value": 21954.17,
+"text": "−$22K"
+},
+"net": {
+"value": 842006.1,
+"text": "$842K"
+},
+"net_per_year": {
+"value": 421003.05,
+"text": "$421K"
+}
+},
+"r50": {
+"gross": {
+"value": 2469392.27,
+"text": "$2.47M"
+},
+"volume_loss": {
+"value": 804285.37,
+"text": "−$804K"
+},
+"churn_loss": {
+"value": 44991.59,
+"text": "−$45K"
+},
+"net": {
+"value": 1620115.32,
+"text": "$1.62M"
+},
+"net_per_year": {
+"value": 810057.66,
+"text": "$810K"
+}
+},
+"r75": {
+"gross": {
+"value": 3704088.41,
+"text": "$3.70M"
+},
+"volume_loss": {
+"value": 1293401.43,
+"text": "−$1.29M"
+},
+"churn_loss": {
+"value": 69005.16,
+"text": "−$69K"
+},
+"net": {
+"value": 2341681.82,
+"text": "$2.34M"
+},
+"net_per_year": {
+"value": 1170840.91,
+"text": "$1.17M"
+}
+},
+"r100": {
+"gross": {
+"value": 4938784.55,
+"text": "$4.94M"
+},
+"volume_loss": {
+"value": 1831993.07,
+"text": "−$1.83M"
+},
+"churn_loss": {
+"value": 93914.53,
+"text": "−$94K"
+},
+"net": {
+"value": 3012876.95,
+"text": "$3.01M"
+},
+"net_per_year": {
+"value": 1506438.48,
+"text": "$1.51M"
+}
+}
+},
+"optimistic": {
+"r25": {
+"gross": {
+"value": 1234696.14,
+"text": "$1.23M"
+},
+"volume_loss": {
+"value": 341791.7,
+"text": "−$342K"
+},
+"churn_loss": {
+"value": 0.0,
+"text": "$0"
+},
+"net": {
+"value": 892904.44,
+"text": "$893K"
+},
+"net_per_year": {
+"value": 446452.22,
+"text": "$446K"
+}
+},
+"r50": {
+"gross": {
+"value": 2469392.27,
+"text": "$2.47M"
+},
+"volume_loss": {
+"value": 742543.9,
+"text": "−$743K"
+},
+"churn_loss": {
+"value": 0.0,
+"text": "$0"
+},
+"net": {
+"value": 1726848.37,
+"text": "$1.73M"
+},
+"net_per_year": {
+"value": 863424.19,
+"text": "$863K"
+}
+},
+"r75": {
+"gross": {
+"value": 3704088.41,
+"text": "$3.70M"
+},
+"volume_loss": {
+"value": 1195683.16,
+"text": "−$1.20M"
+},
+"churn_loss": {
+"value": 0.0,
+"text": "$0"
+},
+"net": {
+"value": 2508405.25,
+"text": "$2.51M"
+},
+"net_per_year": {
+"value": 1254202.62,
+"text": "$1.25M"
+}
+},
+"r100": {
+"gross": {
+"value": 4938784.55,
+"text": "$4.94M"
+},
+"volume_loss": {
+"value": 1695661.77,
+"text": "−$1.70M"
+},
+"churn_loss": {
+"value": 0.0,
+"text": "$0"
+},
+"net": {
+"value": 3243122.78,
+"text": "$3.24M"
+},
+"net_per_year": {
+"value": 1621561.39,
+"text": "$1.62M"
+}
+}
+}
+}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("recovery-data").textContent);
+const chosen = (group) => document.querySelector(`input[name="${group}"]:checked`).value;
+const byId = (id) => document.getElementById(id);
+// The scale is fixed at the largest amount, so bars can be compared as the controls change.
+const scale = Math.max(...Object.values(data).flatMap((shares) => Object.values(shares).map((r) => r.gross.value)));
+
+function place(id, left, width) {
+  byId(id + "-bar").style.left = (left / scale) * 100 + "%";
+  byId(id + "-bar").style.width = (width / scale) * 100 + "%";
+}
+
+function update() {
+  const share = chosen("share");
+  const result = data[chosen("scenario")][share];
+  for (const id of ["gross", "volume_loss", "churn_loss", "net", "net_per_year"]) byId(id).textContent = result[id].text;
+  place("gross", 0, result.gross.value);
+  place("volume_loss", result.gross.value - result.volume_loss.value, result.volume_loss.value);
+  place("churn_loss", result.net.value, result.churn_loss.value);
+  place("net", 0, result.net.value);
+  const nets = Object.values(data).map((shares) => shares[share].net).sort((a, b) => a.value - b.value);
+  byId("low").textContent = nets[0].text;
+  byId("high").textContent = nets[nets.length - 1].text;
+}
+
+document.querySelectorAll(".controls input").forEach((input) => input.addEventListener("change", update));
+update();
+</script>
+</body>
+</html>
