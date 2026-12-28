@@ -10,9 +10,11 @@ Finds where a B2B distributor loses margin outside its own pricing rules, and es
 
 **Built with:** Python (pandas, statsmodels, matplotlib), MySQL 8, pytest. The dashboard is built in Power BI.
 
-![Power BI dashboard: total leakage, leakage rate, pocket margin and recoverable margin, with a margin waterfall and a rising monthly leakage rate](dashboard/overview.png)
+![Demo of the Power BI dashboard: margin waterfall with leakage in orange, leakage by rep and account, and the recovery page as its scenario and recovery share change](dashboard/demo.gif)
 
-**More pages:** [who and where](dashboard/who_and_where.png) · [recovery](dashboard/recovery.png)
+**See it yourself:** download [`PricingLeakage.pbix`](dashboard/PricingLeakage.pbix) and open it in Power BI Desktop. The data is included, so you don't need MySQL.
+
+**Full-size pages:** [overview](dashboard/overview.png) · [who and where](dashboard/who_and_where.png) · [recovery](dashboard/recovery.png)
 
 ## Findings
 
@@ -70,7 +72,7 @@ flowchart LR
 |---|---|
 | [`src/`](src/) | Pipeline scripts |
 | [`sql/`](sql/) | Schema, cleaning, data quality checks, views and business questions |
-| [`dashboard/`](dashboard/) | Power BI project (three pages), screenshots, measures and colour theme |
+| [`dashboard/`](dashboard/) | Power BI report with data (`.pbix`), editable project (`.pbip`), screenshots, measures and colour theme |
 | [`tests/`](tests/) | pytest suite |
 | [`docs/`](docs/) | Input data format, KPI specification, SQL findings and document templates |
 | [`outputs/`](outputs/) | Charts, summaries and memo |
@@ -114,7 +116,7 @@ pytest -v
 
 Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached. GitHub Actions runs the full suite, with MySQL, on every pull request and every push to `main`.
 
-**5. Open the dashboard** (optional, Windows only). Open `dashboard/PricingLeakage.pbip` in Power BI Desktop. Under Transform data > Edit parameters, set `DataFolder` to the full path of your `data/processed` folder, ending in a backslash. Then click Refresh.
+**5. Open the dashboard on your own run** (optional, Windows only). Open `dashboard/PricingLeakage.pbip` in Power BI Desktop. Under Transform data > Edit parameters, set `DataFolder` to the full path of your `data/processed` folder, ending in a backslash. Then click Refresh.
 
 **Use your own data.** Put four CSV files in `data/raw/` and skip the generator. The [input data guide](docs/DATA_FORMAT.md) explains the format and the steps.
 
