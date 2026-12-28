@@ -1,8 +1,10 @@
 """Milestone 2 checks: load, data quality gates and views, run against a throwaway MySQL database."""
+import re
+
 import pandas as pd
 import pytest
 
-from config import LEAK_COLS
+from config import LEAK_COLS, ROOT
 from db import get_connection, query
 from load_mysql import DataQualityError, load_all, run_dq_checks
 from reconcile import reconcile, view_totals
@@ -203,6 +205,18 @@ def test_waterfall_closes_over_all_rows(conn, counts):
                               + cost_of_goods) AS remainder, SUM(pocket_margin) AS pocket_margin
                        FROM vw_line_economics""").astype(float)
     assert abs(r.remainder[0] - r.pocket_margin[0]) <= 1.00
+
+
+def test_only_leakage_falls_in_the_dashboard_waterfall(conn, counts):
+    """Power BI gives every falling step one colour, so each allowed deduction must sit in the opening bar."""
+    table = (ROOT / "dashboard/PricingLeakage.SemanticModel/definition/tables/margin_waterfall.tmdl").read_text("utf-8")
+    shown = {int(n) for n in re.search(r"\[step_no\] IN \{([\d, ]+)\}", table)[1].split(",")}
+    groups = [{int(n) for n in found.split(",")} for found in re.findall(r"List\.Contains\(\{([\d, ]+)\}", table)]
+    assert len(groups) == 2 and groups[0] == groups[1]      # the name and the sort order agree
+    steps = query(conn, """SELECT step_no, step_type, SUM(amount) AS amount FROM vw_margin_waterfall
+                           GROUP BY step_no, step_type""").astype({"amount": float}).set_index("step_no")
+    assert set(steps.index[steps.step_type == "LEAKAGE"]) == shown - groups[0]
+    assert abs(steps.amount[sorted(shown)].sum() - steps.amount[14]) <= 0.01
 
 
 def test_detected_leakage_matches_the_answer_key(conn, counts, dirs):

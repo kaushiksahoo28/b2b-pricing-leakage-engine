@@ -2,6 +2,8 @@
 
 # B2B Pricing Leakage & Margin Recovery Engine
 
+[![Tests](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml)
+
 Finds where a B2B distributor loses margin outside its own pricing rules, and estimates how much is worth winning back. It runs from messy invoice exports through a MySQL star schema to a recovery model, BI-ready tables and an executive memo.
 
 > **The data is synthetic.** Leakage rates are generator settings, not market evidence. What this project shows is the method: the pipeline has to find leakage that was hidden in the data, and is scored against an answer key it never sees.
@@ -110,19 +112,11 @@ The seed is fixed, so a rerun gives the same figures. To see the models on their
 pytest -v
 ```
 
-Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached.
+Tests use a separate database, `pricing_leakage_test`, and delete it afterwards. Tests that need MySQL are skipped if the server cannot be reached. GitHub Actions runs the full suite, with MySQL, on every pull request and every push to `main`.
 
 **5. Open the dashboard** (optional, Windows only). Open `dashboard/PricingLeakage.pbip` in Power BI Desktop. Under Transform data > Edit parameters, set `DataFolder` to the full path of your `data/processed` folder, ending in a backslash. Then click Refresh.
 
-### Use your own data
-
-Put four CSV files in `data/raw/` with the same names and columns as the generated ones, skip `generate_data.py` and `reconcile.py`, and run the rest. **[Input data format](docs/DATA_FORMAT.md)** explains every column with an example.
-
-- **Any period works.** The calendar and the year-on-year comparison follow the dates in the data.
-- **Minimum size** is `MIN_INVOICE_LINES` in `.env`. It guards against half-exported files.
-- **Tiers** must be Platinum, Gold or Silver, and rep levels Rep, Senior or Manager. Discounts, rebates and limits come from your files.
-- **The recovery estimate needs enough history** to see accounts leave. If there are too few, `export_bi.py` says so and stops. The SQL results still work.
-- **Dashboard captions** were written for the sample data. The figures refresh, but check the titles.
+**Use your own data.** Put four CSV files in `data/raw/` and skip the generator. The [input data guide](docs/DATA_FORMAT.md) explains the format and the steps.
 
 **Optional: a memo drafted by a language model.** Set `ANTHROPIC_API_KEY` in `.env` and leave out `--dry-run`. This calls a paid API and sends only the JSON summaries, never invoice rows.
 
@@ -146,11 +140,9 @@ Counts below "Invoice lines loaded" are taken after duplicates are removed.
 - **Synthetic data.** The size and mix of leakage reflect generator settings. Real exports would be messier in ways this data is not.
 - **Churn is uncertain.** Only 29 of 150 accounts stopped buying. The evidence is too weak to prove or rule out a link between price increases and lost accounts, so the safe price increase is set from a deliberately cautious reading.
 - **The recoverable amount assumes full recovery, all at once.** For 49 of 150 accounts, that would raise the average price by more than the 2.0% limit recommended above. Phasing it in would bring the gain in more slowly, and the model does not estimate how much.
-- **Customer reaction is simplified.** All recovered leakage, including rebates and freight, is treated as a price increase.
-- **Tiers are fixed.** Accounts never change tier, so contract prices are easier to check than in practice.
-- **Discounts ignore order size.** They were generated independently of quantity. In real data, large orders often earn larger discounts, which would bias a simple elasticity estimate.
-- **Some freight cannot be judged.** 1,201 lines that should carry freight have no billing data. They are left out of leakage.
 - **Tableau formulas are untested.** The headline Power BI figures were compared with the SQL results by hand. The Tableau versions have not been run.
+
+Four smaller [modelling limits](docs/KPI_SPEC.md#11-modelling-limits) are listed in the KPI specification.
 
 ## License
 

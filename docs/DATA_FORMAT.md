@@ -4,6 +4,22 @@ To use your own data, put these four CSV files in `data/raw/`. File and column n
 
 If something does not fit, `load_mysql.py` stops, says what to fix and keeps the last good load.
 
+Then run the pipeline without `generate_data.py` and `reconcile.py`, which only work with the generated data:
+
+```bash
+python src/load_mysql.py
+python src/export_bi.py
+python src/run_questions.py
+python src/generate_memo.py --dry-run
+```
+
+**What to expect**
+- **Any period works.** The calendar and the year-on-year comparison follow the dates in the data.
+- **Minimum size** is `MIN_INVOICE_LINES` in `.env`. It guards against half-exported files.
+- **Tiers** must be Platinum, Gold or Silver, and rep levels Rep, Senior or Manager. Discounts, rebates and limits come from your files.
+- **The recovery estimate needs enough history** to see accounts leave. If there are too few, `export_bi.py` says so and stops. The SQL results still work.
+- **Dashboard captions** were written for the sample data. The figures refresh, but check the titles.
+
 **In every file**
 - Save as CSV (UTF-8), separated by commas.
 - Write percentages as decimals: 5% is `0.05`.
