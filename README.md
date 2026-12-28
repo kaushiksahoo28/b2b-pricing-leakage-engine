@@ -4,6 +4,8 @@
 
 [![Tests](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml)
 
+**[Live demo](https://kaushiksahoo28.github.io/b2b-pricing-leakage-engine/)**: the dashboard in your browser, on a computer or a phone. Nothing to install.
+
 Finds where a B2B distributor loses margin outside its own pricing rules, and estimates how much is worth winning back. It runs from messy invoice exports through a MySQL star schema to a recovery model, BI-ready tables and an executive memo.
 
 > **The data is synthetic.** Leakage rates are generator settings, not market evidence. What this project shows is the method: the pipeline has to find leakage that was hidden in the data, and is scored against an answer key it never sees.
@@ -66,7 +68,7 @@ flowchart LR
 - **Detection is scored.** The answer key never enters MySQL. Tests require the views to flag every leaking line the data can reveal, and no others.
 - **Bad data stops the load.** Failed checks roll back, and the last good load stays in place.
 - **Recovery is not assumed to be free.** Price elasticity comes from a fixed-effects regression. Churn comes from a logistic model with a bootstrap range.
-- **No metric is typed by hand.** This README, the KPI spec and the memo are filled from `outputs/summary/`. If a language model drafts the memo, any draft containing a typed number is rejected.
+- **No metric is typed by hand.** This README, the live demo, the KPI spec and the memo are filled from `outputs/summary/`. If a language model drafts the memo, any draft containing a typed number is rejected.
 
 | Folder | Contents |
 |---|---|
@@ -74,7 +76,7 @@ flowchart LR
 | [`sql/`](sql/) | Schema, cleaning, data quality checks, views and business questions |
 | [`dashboard/`](dashboard/) | Power BI report with data (`.pbix`), editable project (`.pbip`), screenshots, measures and colour theme |
 | [`tests/`](tests/) | pytest suite |
-| [`docs/`](docs/) | Input data format, KPI specification, SQL findings and document templates |
+| [`docs/`](docs/) | Live demo page, input data format, KPI specification, SQL findings and document templates |
 | [`outputs/`](outputs/) | Charts, summaries and memo |
 | `data/` | Generated files, not in git |
 
@@ -102,6 +104,7 @@ python src/generate_data.py             # messy CSVs and the answer key
 python src/load_mysql.py                # clean, check and load; build the views
 python src/reconcile.py                 # compare the views with the answer key
 python src/export_bi.py                 # BI tables, charts, KPI spec and this README
+python src/build_page.py                # the live demo page, docs/index.html
 python src/run_questions.py             # 12 business questions, answered in SQL
 python src/generate_memo.py --dry-run   # executive memo from the template, no API key needed
 ```

@@ -157,6 +157,8 @@ b2b-pricing-leakage-engine/
 │   ├── churn.py                  churn model
 │   ├── simulator.py              scenarios and guardrails
 │   ├── export_bi.py              CSVs, JSON summaries, charts
+│   ├── build_page.py             live demo page (added after Milestone 5)
+│   ├── page.template.html        its template
 │   ├── run_questions.py          answers them in docs/SQL_ANALYSIS.md
 │   ├── render.py                 fills {{tokens}} from JSON
 │   └── generate_memo.py          LLM memo
@@ -166,6 +168,7 @@ b2b-pricing-leakage-engine/
 │   ├── load_calendar.sql         dim_date from the dates in the data; run by load_mysql.py
 │   └── transform_fact.sql        staging to fact; run by load_mysql.py
 ├── docs/
+│   ├── index.html                live demo page, served by GitHub Pages
 │   ├── KPI_SPEC.template.md      definitions, DAX, Tableau equivalents
 │   ├── KPI_SPEC.md               rendered from the template, with tie-out values
 │   ├── MEMO.template.md          memo used by --dry-run

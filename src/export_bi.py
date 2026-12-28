@@ -137,6 +137,9 @@ def _leakage(conn) -> dict:
             "reps": [{"rep_id": r.rep_id, "name": r.rep_name, "limit": float(r.max_discount_pct),
                       "amount": _money(r.unauth_amt), "breach_rate": _ratio(r.breach_rate)}
                      for r in top_unauth.itertuples()]},
+        "by_rep": [{"rep_id": r.rep_id, "name": r.rep_name, "amount": _money(r.total),
+                    "unauthorized": _money(r.unauth_amt), "other": _money(r.total - r.unauth_amt)}
+                   for r in reps.sort_values("total", ascending=False).itertuples()],
     }
 
 
