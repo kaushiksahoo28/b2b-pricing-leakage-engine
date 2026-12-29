@@ -3,3 +3,7 @@
 *.png binary
 *.gif binary
 *.pbix binary
+
+# Count SQL and the DAX measures in GitHub's language bar
+*.sql linguist-detectable linguist-language=SQL
+dashboard/measures.tmdl linguist-detectable linguist-language=DAX
