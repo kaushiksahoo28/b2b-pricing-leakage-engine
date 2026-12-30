@@ -4,23 +4,41 @@
 
 [![Tests](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml)
 
-**[Live demo](https://pricing-leakage.vercel.app/)**: explore the results in your browser, or check your own invoice file. Works on a computer or a phone, with nothing to install.
+**In this synthetic dataset, a distributor lost {{kpis.total_leakage_amt|usdm}} of margin outside its own pricing rules. About {{recovery.scenarios.base.r100.net|usdm}} of it is worth winning back.**
 
-Finds where a B2B distributor loses margin outside its own pricing rules, and estimates how much is worth winning back. It runs from messy invoice exports through a MySQL star schema to a recovery model, BI-ready tables and an executive memo.
+Largest source: **{{leakage.ranked.0.name}}**, {{leakage.ranked.0.amount|usdm}}. Just {{leakage.top_unauthorized_reps.count|int}} of {{leakage.top_unauthorized_reps.total_reps|int}} sales reps account for {{leakage.top_unauthorized_reps.share|pct}} of unauthorized discounts.
+
+**Live demo: [pricing-leakage.vercel.app](https://pricing-leakage.vercel.app/)**
+
+This project takes {{data_quality.raw_rows|int}} messy invoice rows through cleaning, a MySQL star schema and a recovery model that allows for customers reacting to higher prices. It ends in an interactive web page, a Power BI dashboard and an [executive memo](outputs/EXECUTIVE_MEMO.md).
 
 > **The data is synthetic.** Leakage rates are generator settings, not market evidence. What this project shows is the method: the pipeline has to find leakage that was hidden in the data, and is scored against an answer key it never sees.
 
-**Built with:** Python (pandas, statsmodels, matplotlib), MySQL 8, pytest. The dashboard is built in Power BI.
+**Built with:** Python (pandas, statsmodels, matplotlib), MySQL 8, Power BI, JavaScript and pytest.
 
-![Tour of the live demo: filtering by region and sales rep, following one leakage type, and changing the recovery share](dashboard/web-demo.gif)
+## Live demo
 
-**In the live demo you can:**
+![Tour of the live demo: filter by region, follow one leakage type, pick a sales rep, change the recovery assumptions, then check an invoice file](dashboard/web-demo.gif)
 
-- filter by region, tier, category, sales rep and period, or click a bar or an account to focus on it
-- see how much is worth winning back if customers react strongly or mildly
-- drop in your own invoice CSV and get the same four leakage checks. The file stays in your browser; nothing is uploaded.
+*A 34-second tour. The last part uses a small made-up sample file, so its figures differ from the project's results.*
 
-![The live demo on a computer](dashboard/web.png)
+It works on a computer or a phone, with nothing to install.
+
+- **Explore the results.** Filter by region, tier, category, sales rep and period, or click a bar or an account to focus on it.
+- **Test the recovery.** See how much is worth winning back if customers react strongly or mildly.
+- **Check your own file.** Drop in an invoice CSV to run the same four leakage checks. The file stays in your browser; nothing is uploaded.
+
+**The dashboard:**
+
+![The live demo: margin flowing across the page with four leaks drawn to scale, filters, key figures and charts](dashboard/web.png)
+
+**Checking a file**, here the built-in sample with two deliberate errors:
+
+![The file check: rows used, a repeated line removed, two rows left out with the reason, and the leakage found](dashboard/web-file.png)
+
+**On a phone**, in light and dark mode:
+
+![Three phone screens: the opening picture, the key figures, and leakage by sales rep in dark mode](dashboard/web-phone.png)
 
 ## Findings
 
