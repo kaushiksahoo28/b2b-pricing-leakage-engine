@@ -80,6 +80,9 @@ def export_all(conn, processed_dir: Path, outputs_dir: Path, spec_path: Path) ->
     for name in SUMMARIES:
         text = json.dumps(summaries[name], indent=2, ensure_ascii=False)
         (summary_dir / f"{name}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
+    web_dir = outputs_dir / "web"
+    web_dir.mkdir(parents=True, exist_ok=True)
+    (web_dir / "explorer.json").write_text(_explorer(conn), encoding="utf-8", newline="\n")
     _draw_waterfall(tables["margin_waterfall"], chart_dir / "waterfall.png")
     _draw_reps(conn, chart_dir / "leakage_by_rep.png")
     _draw_recovery(sim, chart_dir / "recovery_scenarios.png")
@@ -236,6 +239,34 @@ def _data_quality(conn, checks) -> dict:
         "warnings": int((checks.status == "WARN").sum()),
         "unknown_freight_lines": int(unknown.iloc[0]), "unknown_freight_cost": _money(unknown.iloc[1]),
     }
+
+
+def _explorer(conn) -> str:
+    """Totals per account, category and quarter, in whole dollars: what the live page filters. No invoice lines."""
+    df = query(conn, """SELECT customer_id, customer_name, tier, region, rep_id, rep_name, category,
+                               CONCAT(LEFT(yr_month, 4), '-Q', CEIL(RIGHT(yr_month, 2) / 3)) AS quarter,
+                               SUM(contract_revenue) AS contract, SUM(drift_amt) AS drift, SUM(unauth_amt) AS unauth,
+                               SUM(excess_rebate_amt) AS rebate, SUM(unbilled_freight_amt) AS freight,
+                               SUM(pocket_revenue) AS revenue, SUM(pocket_margin) AS margin
+                        FROM vw_line_economics
+                        GROUP BY customer_id, customer_name, tier, region, rep_id, rep_name, category, quarter
+                        ORDER BY customer_id, rep_id, category, quarter""")
+    accounts = df[["customer_id", "customer_name", "tier", "region"]].drop_duplicates()
+    reps = df[["rep_id", "rep_name"]].drop_duplicates().sort_values("rep_id")
+    lists = {"accounts": [dict(zip(("id", "name", "tier", "region"), a)) for a in accounts.itertuples(index=False)],
+             "reps": reps.rep_name.tolist(), "categories": sorted(df.category.unique()),
+             "periods": sorted(df.quarter.unique())}
+    keys = [df.customer_id.map({c: i for i, c in enumerate(accounts.customer_id)}),
+            df.rep_id.map({r: i for i, r in enumerate(reps.rep_id)}),
+            df.category.map({c: i for i, c in enumerate(lists["categories"])}),
+            df.quarter.map({q: i for i, q in enumerate(lists["periods"])})]
+    money = [df[m].astype(float).round().astype(int)
+             for m in ("contract", "drift", "unauth", "rebate", "freight", "revenue", "margin")]
+    lists["cells"] = [[int(v) for v in row] for row in zip(*keys, *money)]
+    # One entry per line, so that a change is easy to see in git.
+    return "{\n" + ",\n".join(f'"{name}": [\n' + ",\n".join(
+        json.dumps(entry, ensure_ascii=False, separators=(",", ":")) for entry in entries) + "\n]"
+        for name, entries in lists.items()) + "\n}\n"
 
 
 def _money(x) -> float:

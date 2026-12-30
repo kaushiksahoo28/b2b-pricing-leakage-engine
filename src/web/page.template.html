@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!-- docs/index.html is generated from the files in src/web/ by src/build_page.py. Edit those, not the page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2B pricing leakage explorer</title>
+<meta name="description" content="See where a B2B distributor loses margin outside its own pricing rules, or check your own invoice file. Synthetic data. Runs entirely in the browser.">
+<!-- connect-src 'none' stops this page from sending data anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23b8b8b8' d='M1 2h4v12H1z'/%3E%3Cpath fill='%23f47230' d='M6 2h4v4H6z'/%3E%3Cpath fill='%23257de0' d='M11 6h4v8h-4z'/%3E%3C/svg%3E">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 20h16"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+</svg>
+<div class="nav"><div class="bar">
+<span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17232e"/><path d="M6 7h5v18H6z" fill="#b4bcc5"/><path d="M13.5 7h5v7h-5z" fill="#f47230"/><path d="M21 14h5v11h-5z" fill="#338ced"/></svg>Pricing Leakage Explorer</span>
+<nav aria-label="Page">
+<a class="button ghost" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine" aria-label="Project on GitHub"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span class="txt">GitHub</span></a>
+<button id="theme" class="ghost" type="button"></button>
+</nav>
+</div></div>
+
+<header class="hero"><div class="inside">
+<div class="intro">
+<h1>Where a distributor loses margin outside its own pricing rules</h1>
+<p>Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a> from {{kpis.invoice_lines|int}} invoice lines and {{kpis.accounts|int}} accounts, {{kpis.first_month}} to {{kpis.last_month}}.</p>
+<p class="synthetic"><strong>The data is synthetic.</strong> Leakage rates are generator settings, not market evidence. This page shows the method.</p>
+<div class="row">
+<a class="button main" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
+<a class="button" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
+</div>
+</div>
+<div class="flow" id="flow"></div>
+</div></header>
+
+<main>
+
+<noscript><p class="message">This page needs JavaScript. The results are also in the project's README on GitHub.</p></noscript>
+
+<div class="tabs" role="tablist" aria-label="What to look at">
+<button type="button" role="tab" id="tab-project" aria-controls="dash" aria-selected="true">Explore the results</button>
+<button type="button" role="tab" id="tab-file" aria-controls="file-panel" aria-selected="false" tabindex="-1">Check your own file</button>
+</div>
+
+<section id="file-panel" class="gap" hidden aria-labelledby="tab-file">
+<div class="panel" id="start">
+<div class="drop" id="drop">
+<svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>
+<h2>Drop an invoice file here</h2>
+<p class="muted">A CSV with one row per invoice line. In Excel, use Save As and choose CSV.<br>Your file stays in this browser. Nothing is uploaded.</p>
+<button id="pick" class="main" type="button">Choose a file</button>
+<input id="file" type="file" accept=".csv,text/csv" multiple hidden aria-label="Invoice file">
+<div class="row"><button id="sample" class="ghost" type="button">Try a made-up sample</button><button id="template" class="ghost" type="button">Download a template</button></div>
+</div>
+<p id="message" class="message" role="alert" hidden></p>
+</div>
+<div class="panel" id="match" hidden>
+<div class="split"><h2 id="match-title" tabindex="-1"></h2><button id="another" type="button">Load another file</button></div>
+<p id="match-lead" class="muted"></p>
+<ul class="checks" id="check-list"></ul>
+<label class="narrow" id="limit-box">Discount allowed without approval, in %<input id="limit" type="number" min="0" max="100" step="0.5" inputmode="decimal"></label>
+<details id="columns"><summary>Change which column is which</summary><div class="match" id="column-list"></div></details>
+<p id="match-message" class="message" role="alert" hidden></p>
+<div class="row gap"><button id="run" class="main" type="button">Find the leakage</button></div>
+</div>
+<div class="panel gap" id="report" hidden></div>
+</section>
+
+<section id="dash" class="gap" aria-label="Dashboard">
+<div class="panel filter-bar">
+<div class="filters">
+<label>Region<select data-filter="region"></select></label>
+<label>Customer tier<select data-filter="tier"></select></label>
+<label>Product category<select data-filter="category"></select></label>
+<label>Sales rep<select data-filter="rep"></select></label>
+<label>From<select data-filter="from"></select></label>
+<label>To<select data-filter="to"></select></label>
+<button id="reset" type="button">Reset</button>
+</div>
+<div class="chips" id="chips" hidden></div>
+</div>
+<p class="answer" id="answer" aria-live="polite"></p>
+<div id="results">
+<dl class="strip" id="cards"></dl>
+<div class="two">
+<section class="panel" id="waterfall">
+<div class="split"><h3>What leakage takes out of margin</h3><div class="seg" role="group" aria-label="Chart view" id="waterfall-view"><button type="button" data-value="margin" aria-pressed="true">Full margin</button><button type="button" data-value="types" aria-pressed="false">Leakage only</button></div></div>
+<p class="muted small" id="waterfall-note"></p>
+<div id="waterfall-chart"></div>
+</section>
+<section class="panel" id="trend">
+<div class="split"><h3 id="trend-title"></h3><div class="seg" role="group" aria-label="Chart measure" id="trend-view"><button type="button" data-value="rate" aria-pressed="true">Rate</button><button type="button" data-value="amount" aria-pressed="false">Amount</button></div></div>
+<p class="muted small" id="trend-note"></p>
+<div class="plot" id="trend-chart"></div>
+</section>
+</div>
+<div class="two">
+<section class="panel" id="reps">
+<h3>Leakage by sales rep</h3>
+<p class="muted small">Select a rep to see only their accounts.</p>
+<div class="legend" id="reps-legend"></div>
+<ul class="bars" id="reps-chart"></ul>
+</section>
+<section class="panel" id="accounts">
+<div class="split"><h3>Accounts by leakage</h3><button id="save-accounts" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>CSV</button></div>
+<p class="muted small">Select an account to look at it alone. Select a heading to sort.</p>
+<div id="accounts-table"></div>
+</section>
+</div>
+</div>
+
+<section class="panel gap" id="recovery">
+<h3>What is worth winning back</h3>
+<p class="muted small" id="recovery-lead"></p>
+<div class="lab">
+<div class="controls">
+<div id="scenario-box"><label id="scenario-label">How strongly customers react</label><div class="seg" role="group" aria-labelledby="scenario-label" id="scenarios"></div></div>
+<div><label for="share">Share of leakage recovered <output id="share-text" for="share"></output></label><input id="share" type="range"><div class="ticks" id="share-ticks" aria-hidden="true"></div></div>
+</div>
+<div aria-live="polite"><ul class="bars" id="recovery-chart"></ul><p class="note" id="recovery-text"></p></div>
+</div>
+<ul class="limits" id="project-limits">
+<li>Amounts cover all accounts and all {{kpis.months|int}} months, so the filters above do not change them. They assume the recovery happens at once.</li>
+<li>Recovering everything would raise the average price by more than the recommended {{recovery.guardrail.max_price_increase|pct}} limit for {{recovery.guardrail.accounts_above_limit_at_full_recovery|int}} of {{recovery.churn.accounts|int}} accounts.</li>
+<li>Churn is uncertain. Only {{recovery.churn.accounts_lost|int}} accounts stopped buying, and the evidence is {{recovery.churn.evidence}}.</li>
+</ul>
+</section>
+</section>
+</main>
+
+<footer>
+<div class="row">
+<a class="button main" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
+<a class="button" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
+</div>
+<p>Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a></p>
+<p class="muted small">The project's results are synthetic, and every figure is filled in by the pipeline; none is typed by hand.</p>
+</footer>
+
+<script type="application/json" id="project-data">/*DATA*/</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

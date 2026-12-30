@@ -185,6 +185,17 @@ def test_committed_outputs_match_the_current_data(summaries):
         render(SPEC_TEMPLATE.read_text(encoding="utf-8"), committed)
 
 
+def test_live_page_data_adds_up_to_the_kpis_and_is_current(out, summaries):
+    text = (out / "outputs" / "web" / "explorer.json").read_text(encoding="utf-8")
+    data, k = json.loads(text), summaries["kpis"]
+    assert text == (ROOT / "outputs" / "web" / "explorer.json").read_text(encoding="utf-8")
+    assert len(data["accounts"]) == k["accounts"]
+    totals = [sum(cell[i] for cell in data["cells"]) for i in range(4, 11)]
+    expected = [k["contract_revenue"], k["drift_amt"], k["unauth_amt"], k["excess_rebate_amt"],
+                k["unbilled_freight_amt"], k["pocket_revenue"], k["pocket_margin"]]
+    assert totals == pytest.approx(expected, abs=200)      # each cell is rounded to a whole dollar
+
+
 def _rounded(x):
     if isinstance(x, dict):
         return {k: _rounded(v) for k, v in x.items()}

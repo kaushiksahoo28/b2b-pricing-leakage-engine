@@ -158,7 +158,7 @@ b2b-pricing-leakage-engine/
 │   ├── simulator.py              scenarios and guardrails
 │   ├── export_bi.py              CSVs, JSON summaries, charts
 │   ├── build_page.py             live demo page (added after Milestone 5)
-│   ├── page.template.html        its template
+│   ├── web/                      page template, style, leakage rules (engine.js) and controls (app.js)
 │   ├── run_questions.py          answers them in docs/SQL_ANALYSIS.md
 │   ├── render.py                 fills {{tokens}} from JSON
 │   └── generate_memo.py          LLM memo
@@ -168,7 +168,7 @@ b2b-pricing-leakage-engine/
 │   ├── load_calendar.sql         dim_date from the dates in the data; run by load_mysql.py
 │   └── transform_fact.sql        staging to fact; run by load_mysql.py
 ├── docs/
-│   ├── index.html                live demo page, served by GitHub Pages
+│   ├── index.html                live demo page, one self-contained file
 │   ├── KPI_SPEC.template.md      definitions, DAX, Tableau equivalents
 │   ├── KPI_SPEC.md               rendered from the template, with tie-out values
 │   ├── MEMO.template.md          memo used by --dry-run
@@ -178,6 +178,7 @@ b2b-pricing-leakage-engine/
 ├── data/                         gitignored: raw/, ground_truth/, processed/ (BI-ready CSVs)
 └── outputs/
     ├── summary/*.json            committed
+    ├── web/explorer.json         totals the live demo filters, committed
     ├── charts/*.png              committed
     └── EXECUTIVE_MEMO.md         committed
 ```
