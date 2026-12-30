@@ -4,7 +4,7 @@
 
 [![Tests](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/actions/workflows/tests.yml)
 
-**[Live demo](https://kaushiksahoo28.github.io/b2b-pricing-leakage-engine/)**: explore the results in your browser, or check your own invoice file. Works on a computer or a phone, with nothing to install.
+**[Live demo](https://pricing-leakage.vercel.app/)**: explore the results in your browser, or check your own invoice file. Works on a computer or a phone, with nothing to install.
 
 Finds where a B2B distributor loses margin outside its own pricing rules, and estimates how much is worth winning back. It runs from messy invoice exports through a MySQL star schema to a recovery model, BI-ready tables and an executive memo.
 

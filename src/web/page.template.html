@@ -29,8 +29,8 @@
 </nav>
 </div></div>
 
-<main>
-<header class="hero">
+<header class="hero"><div class="inside">
+<div class="intro">
 <h1>Where a distributor loses margin outside its own pricing rules</h1>
 <p>Built by <a href="https://github.com/kaushiksahoo28">Kaushik Sahoo</a> from {{kpis.invoice_lines|int}} invoice lines and {{kpis.accounts|int}} accounts, {{kpis.first_month}} to {{kpis.last_month}}.</p>
 <p class="synthetic"><strong>The data is synthetic.</strong> Leakage rates are generator settings, not market evidence. This page shows the method.</p>
@@ -38,7 +38,11 @@
 <a class="button main" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine">View the code on GitHub</a>
 <a class="button" href="https://github.com/kaushiksahoo28/b2b-pricing-leakage-engine/raw/main/dashboard/PricingLeakage.pbix">Download the Power BI file</a>
 </div>
-</header>
+</div>
+<div class="flow" id="flow"></div>
+</div></header>
+
+<main>
 
 <noscript><p class="message">This page needs JavaScript. The results are also in the project's README on GitHub.</p></noscript>
 
@@ -72,7 +76,7 @@
 </section>
 
 <section id="dash" class="gap" aria-label="Dashboard">
-<div class="panel">
+<div class="panel filter-bar">
 <div class="filters">
 <label>Region<select data-filter="region"></select></label>
 <label>Customer tier<select data-filter="tier"></select></label>
@@ -86,7 +90,7 @@
 </div>
 <p class="answer" id="answer" aria-live="polite"></p>
 <div id="results">
-<dl class="cards" id="cards"></dl>
+<dl class="strip" id="cards"></dl>
 <div class="two">
 <section class="panel" id="waterfall">
 <div class="split"><h3>What leakage takes out of margin</h3><div class="seg" role="group" aria-label="Chart view" id="waterfall-view"><button type="button" data-value="margin" aria-pressed="true">Full margin</button><button type="button" data-value="types" aria-pressed="false">Leakage only</button></div></div>

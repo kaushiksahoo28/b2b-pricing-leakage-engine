@@ -80,7 +80,7 @@ def test_page_says_the_data_is_synthetic_before_the_dashboard(page):
 
 
 def test_page_is_self_contained_and_sends_nothing(page):
-    assert re.findall(r"<(?:link|img|iframe)\b(?![^>]*\"data:)|<script[^>]*\bsrc=|@import|url\(|fetch\(|XMLHttpRequest|sendBeacon", page) == []
+    assert re.findall(r"<(?:link|img|iframe)\b(?![^>]*\"data:)|<script[^>]*\bsrc=|@import|url\((?!\"data:)|fetch\(|XMLHttpRequest|sendBeacon", page) == []
     assert "default-src 'none'" in page and "connect-src 'none'" in page
     assert len(page.encode("utf-8")) < 400_000
 

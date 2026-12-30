@@ -22,6 +22,18 @@
 
   // ---------- Controls ----------
 
+  /* Replace a chart. Bars that were already there slide from their old size to the new one. */
+  function swap(box, html) {
+    const old = [...box.querySelectorAll(".track i")].map((b) => b.style.cssText);
+    box.innerHTML = html;
+    const bars = [...box.querySelectorAll(".track i")];
+    if (!old.length || old.length !== bars.length) return;
+    const now = bars.map((b) => b.style.cssText);
+    bars.forEach((b, i) => { b.style.cssText = old[i]; });
+    box.getBoundingClientRect();
+    bars.forEach((b, i) => { b.style.cssText = now[i]; });
+  }
+
   function press(group, value) {
     group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === String(value))));
   }
@@ -69,6 +81,25 @@
     drawRecovery();
   }
 
+  /* The opening picture: margin flows to the right and each leak leaves it, all drawn to one scale. */
+  function drawFlow() {
+    const total = E.totals(project.cells), opening = total.margin + total.leak, box = $("flow");
+    const width = Math.max(box.clientWidth, 260), band = Math.min(Math.max(width * 0.36, 130), 210), end = band + 74, column = width / E.TYPES.length;
+    const size = (amount) => amount / opening * band;
+    let bottom = band, streams = "";
+    E.TYPES.forEach((t, i) => {                          // the lowest slice leaves first
+      const thick = size(total[t.key]), y = bottom - thick / 2, x = column * i + 12 + thick / 2, bend = 26;
+      bottom -= thick;
+      streams += `<path class="stream" pathLength="1" stroke-width="${thick}" d="M0 ${y}H${Math.max(x - bend, 0)}Q${x} ${y} ${x} ${band + bend}V${end}"/>`;
+    });
+    const words = (x, side, amount, name) => `<text x="${x}" y="${bottom / 2 - 2}" text-anchor="${side}" class="flow-amount">${E.money(amount)}</text><text x="${x}" y="${bottom / 2 + 18}" text-anchor="${side}">${name}</text>`;
+    box.classList.toggle("pouring", !box.innerHTML);     // the opening animation plays once, not on every resize
+    box.innerHTML = `<svg viewBox="0 0 ${width} ${end}" height="${end}" role="img" aria-label="${esc(`Of ${E.money(opening)} margin, ${E.money(total.leak)} leaks out and ${E.money(total.margin)} is kept as pocket margin.`)}">`
+      + `<path class="band" d="M0 0H${width - 14}L${width} ${bottom / 2}L${width - 14} ${bottom}H0Z"/>${streams}`
+      + words(16, "start", opening, "margin if nothing leaked") + words(width - 24, "end", total.margin, "margin kept") + "</svg>"
+      + `<div class="outlets">${E.TYPES.map((t) => `<button type="button" data-flow="${t.key}"><b>${E.money(total[t.key])}</b>${t.name}</button>`).join("")}</div>`;
+  }
+
   function drawChips(v) {
     const chips = [];
     if (v.type) chips.push(["type", typeOf(v.type).name]);
@@ -90,15 +121,15 @@
   const baseName = () => (view().data.checks.drift ? "contract revenue" : "invoiced revenue");
 
   function drawCards(total) {
-    const { data } = view(), best = PROJECT.recovery.base;
+    const { data } = view(), best = PROJECT.recovery.base, everyone = E.totals(data.cells);
     const cards = [["leaking", "Total leakage", E.money(total.leak), `in ${data.accounts.length === 1 ? "one account" : "the current view"}`],
-      ["", "Leakage rate", E.percent(total.rate, 2), `of ${baseName()}`],
+      ["", "Leakage rate", E.percent(total.rate, 2), Math.abs(everyone.rate - total.rate) < 5e-5 ? `of ${baseName()}` : `of ${baseName()}; ${E.percent(everyone.rate, 2)} overall`],
       data.hasMargin ? ["", "Pocket margin", E.percent(total.marginRate, 2), "of pocket revenue, after leakage"]
         : ["", "Pocket margin", "–", "needs a unit cost column"]];
     if (tab === "project") cards.push(["gain", "Worth recovering", E.money(best.r100.net), "all accounts, after customers react"]);
     else cards.push(["gain", "Accounts leaking", String(E.groupBy(E.select(data, view().filters), E.ACCOUNT).filter((a) => a.leak > 0.5).length), `of ${data.accounts.length} in the file`]);
     $("cards").innerHTML = cards.map(([kind, name, value, note]) =>
-      `<div class="card ${kind}"><dt>${name}</dt><dd class="big">${value}</dd><dd class="muted small">${esc(note)}</dd></div>`).join("");
+      `<div class="${kind}"><dt>${name}</dt><dd class="big">${value}</dd><dd class="muted small">${esc(note)}</dd></div>`).join("");
   }
 
   function drawWaterfall(v, total) {
@@ -121,8 +152,8 @@
     };
     const end = (name, amount, color) => `<li><div class="line"><span>${name}</span><span class="track">${bar(color, 0, amount / largest * 100)}</span><span class="amount">${E.money(amount)}</span></div></li>`;
     const ordered = full ? types : [...types].sort((a, b) => total[b.key] - total[a.key]);
-    $("waterfall-chart").innerHTML = (full ? '<div class="legend"><span style="--key:var(--leak)">Leakage</span><span style="--key:var(--grey)">Margin with no leakage</span><span style="--key:var(--blue)">Pocket margin</span></div>' : "")
-      + `<ul class="bars${full ? "" : " gap"}">${full ? end("Margin with no leakage", opening, "grey") : ""}${ordered.map(step).join("")}${full ? end("Pocket margin", total.margin, "blue") : ""}</ul>`;
+    swap($("waterfall-chart"), (full ? '<div class="legend"><span style="--key:var(--leak)">Leakage</span><span style="--key:var(--grey)">Margin with no leakage</span><span style="--key:var(--blue)">Pocket margin</span></div>' : "")
+      + `<ul class="bars${full ? "" : " gap"}">${full ? end("Margin with no leakage", opening, "grey") : ""}${ordered.map(step).join("")}${full ? end("Pocket margin", total.margin, "blue") : ""}</ul>`);
   }
 
   function niceStep(largest) {
@@ -156,7 +187,7 @@
     const labels = points.map((p, i) => (i % every ? "" : `<text x="${x(i)}" y="${height - 6}" text-anchor="${i === 0 && points.length > 1 ? "start" : x(i) > right - 30 ? "end" : "middle"}">${p.name}</text>`)).join("");
     const first = points[0], last = points[points.length - 1];
     box.innerHTML = `<svg viewBox="0 0 ${width} ${height}" tabindex="0" role="img" aria-label="${esc(`${$("trend-title").textContent}: ${show(first.value)} in ${first.name}, ${show(last.value)} in ${last.name}. Use the arrow keys to read each point.`)}">${grid}${labels}`
-      + `<line class="guide" y1="${top}" y2="${bottom}" visibility="hidden"/><path class="path" d="${points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")}"/>`
+      + `<line class="guide" y1="${top}" y2="${bottom}" visibility="hidden"/><path class="area" d="M${x(0)} ${y(Math.max(min, 0))}${points.map((p, i) => `L${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")}L${x(points.length - 1)} ${y(Math.max(min, 0))}Z"/><path class="path" d="${points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join("")}"/>`
       + points.map((p, i) => `<circle class="dot" cx="${x(i)}" cy="${y(p.value)}" r="${points.length > 30 ? 2.5 : 4}"/>`).join("") + `</svg><div class="tip" role="status" hidden></div>`;
     const svg = box.firstChild, tip = box.lastChild, guide = svg.querySelector(".guide");
     let at = points.length - 1;
@@ -184,12 +215,12 @@
     const reps = E.groupBy(E.select(v.data, v.filters, "rep"), E.REP).sort((a, b) => b.leak - a.leak || a.key - b.key);
     const largest = Math.max(...reps.map((r) => r.leak), 1);
     $("reps-legend").innerHTML = `<span style="--key:var(--leak)">${type.name}</span><span style="--key:var(--grey)">Other leakage</span>`;
-    $("reps-chart").innerHTML = reps.map((r) => {
+    swap($("reps-chart"), reps.map((r) => {
       const first = Math.max(r[key], 0) / largest * 100, chosen = String(v.filters.rep) === String(r.key);
       return `<li><button type="button" class="line${v.filters.rep !== undefined && !chosen ? " faded" : ""}" data-rep="${r.key}" aria-pressed="${chosen}">`
         + `<span>${esc(v.data.reps[r.key])}<span class="detail">${E.money(r[key])} ${type.name.toLowerCase()}</span></span>`
         + `<span class="track">${bar("leak", 0, first)}${bar("grey", first, (r.leak - Math.max(r[key], 0)) / largest * 100)}</span><span class="amount">${E.money(r.leak)}</span></button></li>`;
-    }).join("");
+    }).join(""));
   }
 
   function accountRows(v) {
@@ -200,10 +231,10 @@
   }
 
   function drawAccounts(v) {
-    const rows = accountRows(v), shown = v.all ? rows : rows.slice(0, TOP);
+    const rows = accountRows(v), shown = v.all ? rows : rows.slice(0, TOP), largest = Math.max(...rows.map((a) => a.amount), 1);
     const head = (key, label) => `<th scope="col" aria-sort="${v.sort !== key ? "none" : (key === "name") !== v.up ? "ascending" : "descending"}"><button type="button" data-sort="${key}">${label}${v.sort === key ? (v.up ? " ↑" : " ↓") : ""}</button></th>`;
     $("accounts-table").innerHTML = `<table><thead><tr>${head("name", "Account")}${head("leak", v.type ? "This type" : "Leakage")}${head("rate", "Rate")}</tr></thead><tbody>`
-      + shown.map((a) => `<tr aria-selected="${String(v.filters.account) === String(a.key)}"><td><button type="button" class="pick" data-account="${a.key}">${esc(a.name)}</button><small>${esc([a.tier, a.region].filter(Boolean).join(" · "))}</small></td><td>${E.money(a.amount)}</td><td>${E.percent(a.share)}</td></tr>`).join("")
+      + shown.map((a) => `<tr aria-selected="${String(v.filters.account) === String(a.key)}"><td><button type="button" class="pick" data-account="${a.key}">${esc(a.name)}</button><small>${esc([a.tier, a.region].filter(Boolean).join(", "))}</small><span class="mini"><i style="width:${Math.max(a.amount, 0) / largest * 100}%"></i></span></td><td>${E.money(a.amount)}</td><td>${E.percent(a.share)}</td></tr>`).join("")
       + `</tbody></table>${rows.length > TOP ? `<button type="button" class="more" data-more>${v.all ? `Show the first ${TOP}` : `Show all ${rows.length} accounts`}</button>` : ""}`;
   }
 
@@ -238,10 +269,10 @@
     $("recovery-lead").textContent = "Charging customers more costs some volume and some customers. Choose how strongly they react and how much leakage is recovered.";
     $("scenarios").innerHTML = Object.keys(PROJECT.recovery).map((s) => `<button type="button" data-value="${s}">${s[0].toUpperCase()}${s.slice(1)}</button>`).join("");
     press($("scenarios"), scenario);
-    $("recovery-chart").innerHTML = line("Leakage recovered", r.gross, "grey", 0, scale)
+    swap($("recovery-chart"), line("Leakage recovered", r.gross, "grey", 0, scale)
       + line("Lost to lower volume", r.volume_loss, "slate", r.gross - r.volume_loss, scale, true)
       + line("Lost to churn", r.churn_loss, "slate", r.net, scale, true)
-      + line("Net gain", r.net, "blue", 0, scale).replace("<li>", '<li class="total">');
+      + line("Net gain", r.net, "blue", 0, scale).replace("<li>", '<li class="total">'));
     const nets = Object.values(PROJECT.recovery).map((s) => s[`r${percent}`].net).sort((a, b) => a - b);
     $("recovery-text").innerHTML = `That is <strong>${E.money(r.net_per_year)} a year</strong>. Across all scenarios, the net gain at this share is ${E.money(nets[0])} to ${E.money(nets[nets.length - 1])}.`;
   }
@@ -349,7 +380,12 @@
     const b = e.target.closest("button");
     if (!b) return;
     const v = view(), d = b.dataset;
-    if (d.type) { v.type = v.type === d.type ? "" : d.type; redraw(`[data-type="${d.type}"]`); }
+    if (d.flow) {
+      views.project = { ...fresh(project), type: d.flow };
+      showTab("project");
+      $("waterfall").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+    else if (d.type) { v.type = v.type === d.type ? "" : d.type; redraw(`[data-type="${d.type}"]`); }
     else if (d.rep) { setFilter("rep", d.rep); redraw(`[data-rep="${d.rep}"]`); }
     else if (d.account) { setFilter("account", d.account); redraw(`[data-account="${d.account}"]`); }
     else if (d.sort) { if (v.sort === d.sort) v.up = !v.up; else { v.sort = d.sort; v.up = false; } redraw(`[data-sort="${d.sort}"]`); }
@@ -409,6 +445,7 @@
   });
 
   let width = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
+  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; drawFlow(); draw(); } });
+  drawFlow();
   showTab("project");
 })();
